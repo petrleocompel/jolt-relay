@@ -1,0 +1,574 @@
+openapi: 3.1.0
+info:
+  title: Jolt Relay API
+  version: 1.0.0
+  summary: Push relay between self-hosted Jolt servers and the official Jolt apps.
+  description: |
+    The canonical HTTP contract of the Jolt push relay, protocol v1. It agrees
+    with `spec/protocol-v1.md`, which also covers the parts that are not HTTP:
+    the payload envelope, what is sent to APNs and FCM, and the trust rules in
+    the apps. The JSON files in `spec/vectors/` are normative.
+
+    Three kinds of caller use it:
+
+    - **Self-hosted jolt-servers** register themselves (`POST /v1/servers`)
+      and send messages (`POST /v1/send`). Every request carries an EdDSA JWT
+      signed with the server's Ed25519 key.
+    - **The apps** fetch an attestation challenge, register a device for one
+      server (`POST /v1/devices`) and revoke the registration again. They
+      carry no credentials: attestation and possession of the `relayToken`
+      are what count.
+    - **Monitoring** reads `GET /healthz`.
+
+    The relay never sees what a message says. It sees which server sent a
+    message, to which registration, its kind (`poke` or `test`), its size and
+    when it was sent.
+
+    Errors share one shape, `Error`: `error` is a stable machine-readable
+    code, `message` is for people. Validation failures are `422
+    invalid_request`; a body that is not JSON is `400 invalid_json`.
+  license:
+    name: AGPL-3.0-only
+    url: https://www.gnu.org/licenses/agpl-3.0.html
+servers:
+  - url: https://relay.example
+    description: Placeholder. Use the relay your app build trusts.
+tags:
+  - name: Servers
+    description: Called by self-hosted jolt-servers, with a server JWT.
+  - name: Devices
+    description: Called by the apps.
+  - name: Operations
+    description: Health checks.
+
+paths:
+  /v1/servers:
+    post:
+      tags: [Servers]
+      operationId: registerServer
+      summary: Register or update a server
+      description: |
+        Registration is automatic: an unknown server is created (`201`), a
+        known one has its `name`, `publicUrl`, `version` and last-seen time
+        updated (`200`). Re-registering is idempotent.
+
+        The JWT must be signed by the key in `publicKey`, as proof of
+        possession, and its `iss` must equal the server id derived from that
+        key. `name` and `publicUrl` are opt-in on the server side; leaving
+        them out on a later registration clears what the relay had stored.
+      security:
+        - serverJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServerRegistration"
+      responses:
+        "200":
+          description: Already known; details updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerRegistrationResponse"
+        "201":
+          description: Registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerRegistrationResponse"
+        "400":
+          $ref: "#/components/responses/InvalidJson"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: |
+            `server_blocked`: the operator blocked this server.
+            `registration_closed`: the relay is not accepting new servers
+            right now; already registered servers are unaffected.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/InvalidRequest"
+
+  /v1/challenge:
+    get:
+      tags: [Devices]
+      operationId: getChallenge
+      summary: Get an attestation challenge
+      description: |
+        A fresh challenge for `POST /v1/devices`. Single-use, valid for five
+        minutes. Opaque to the app: it is base64url of 32 bytes.
+      responses:
+        "200":
+          description: A challenge.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+
+  /v1/devices:
+    post:
+      tags: [Devices]
+      operationId: registerDevice
+      summary: Register a device for one server
+      description: |
+        Registers one provider token for one server and returns the
+        `relayToken` the app hands to that server. The relay stores only the
+        token's SHA-256.
+
+        Registering the same provider token for the same server again returns
+        a new `relayToken` and revokes the old one.
+
+        For App Attest the client data hash is SHA-256 of the UTF-8 string
+        `jolt-relay-v1|<challenge>|<token>|<serverId>`. Play Integrity's
+        request hash (or classic nonce) is the same SHA-256, as base64url;
+        base64 and hex are accepted too.
+
+        `ATTESTATION_MODE` decides what attestation does: `off` skips it,
+        `log` (the default before public launch) checks and records the
+        outcome but never refuses, `enforce` refuses a missing or invalid one
+        with `403 attestation_failed`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceRegistration"
+      responses:
+        "201":
+          description: Registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceRegistrationResponse"
+        "400":
+          $ref: "#/components/responses/InvalidJson"
+        "403":
+          description: |
+            `server_blocked`: the server is blocked.
+            `app_not_allowed`: `appId` is not on this relay's allow-list.
+            `attestation_failed`: attestation is enforced and missing or invalid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "`unknown_server`: no server with that id has registered."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/InvalidRequest"
+        "503":
+          description: "`provider_unavailable`: this relay cannot deliver through that provider."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /v1/devices/{relayToken}:
+    delete:
+      tags: [Devices]
+      operationId: revokeDevice
+      summary: Revoke a registration
+      description: |
+        Possession of the token is the authorization. Returns `204` even when
+        the token is unknown or already revoked.
+      parameters:
+        - name: relayToken
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^rt_[A-Za-z0-9_-]{43}$"
+      responses:
+        "204":
+          description: Revoked, or there was nothing to revoke.
+
+  /v1/send:
+    post:
+      tags: [Servers]
+      operationId: send
+      summary: Send messages
+      description: |
+        At most 100 messages per request. The response has one result per
+        message, in the same order.
+
+        Each message is checked on its own, so one bad message does not fail
+        its batch: a malformed message or envelope comes back `rejected`. A
+        registration that is unknown, revoked, retired by the provider **or
+        belongs to another server** comes back `unregistered`; these cases
+        are deliberately indistinguishable.
+
+        The envelope is never decrypted; the relay checks its shape (`v` 1,
+        an 8-byte `kid`, a 12-byte `n`, a `ct` of at least the 16-byte tag)
+        and its size, at most 3072 bytes as JSON.
+
+        Daily limits: 500 messages per registration and 20 000 per server by
+        default, per UTC day; an operator may set others, and
+        `POST /v1/servers` reports the ones that apply. Short bursts are
+        smoothed too. Either limit gives `rate_limited`.
+      security:
+        - serverJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendRequest"
+      responses:
+        "200":
+          description: One result per message, in order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendResponse"
+        "400":
+          $ref: "#/components/responses/InvalidJson"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "`server_blocked`: the operator blocked this server."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "`unknown_server`: re-run `POST /v1/servers`."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: |
+            `too_many_messages`: more than 100 messages.
+            `payload_too_large`: the body is over 1 MiB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          $ref: "#/components/responses/InvalidRequest"
+
+  /healthz:
+    get:
+      tags: [Operations]
+      operationId: health
+      summary: Health check
+      responses:
+        "200":
+          description: The relay and its database are up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: The database is unreachable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+components:
+  securitySchemes:
+    serverJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        An EdDSA (Ed25519) JWT signed with the server's key.
+
+        - Header: `{"alg":"EdDSA","typ":"JWT","kid":"<serverId>"}`
+        - Claims: `{"iss":"<serverId>","aud":"jolt-relay","iat":<now>,"exp":<now + at most 300>}`
+
+        The relay rejects tokens with `exp - iat > 300`, allows 60 seconds of
+        clock skew, and verifies the signature against the key stored for
+        `iss`.
+
+  responses:
+    Unauthorized:
+      description: "`unauthorized`: missing, malformed, expired or wrongly signed JWT."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidJson:
+      description: "`invalid_json`: the body is not JSON."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    InvalidRequest:
+      description: "`invalid_request`: the body does not match the schema."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Stable machine-readable code.
+          examples: [server_blocked]
+        message:
+          type: string
+          description: Human-readable detail. Not stable.
+
+    ServerRegistration:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: string
+          description: Base64url (no padding) of the raw 32-byte Ed25519 public key.
+          examples: [A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg]
+        name:
+          type: string
+          maxLength: 80
+          description: Opt-in. Shown to the relay operator only.
+        publicUrl:
+          type: string
+          format: uri
+          description: Opt-in. An https URL.
+        version:
+          type: string
+          maxLength: 64
+          description: The jolt-server version.
+
+    Limits:
+      type: object
+      required: [perRegistrationPerDay, perServerPerDay]
+      properties:
+        perRegistrationPerDay:
+          type: integer
+          minimum: 1
+          examples: [500]
+        perServerPerDay:
+          type: integer
+          minimum: 1
+          examples: [20000]
+
+    ServerStatus:
+      type: string
+      enum: [active]
+      description: A blocked server gets `403 server_blocked` instead of a body.
+
+    ServerRegistrationResponse:
+      type: object
+      required: [serverId, status, limits]
+      properties:
+        serverId:
+          type: string
+          pattern: "^srv_[a-z2-7]{26}$"
+          description: |
+            `srv_` + lowercase base32 (no padding) of the first 16 bytes of
+            SHA-256 over the raw public key.
+          examples: [srv_kzdvvj2umnduyauf35o36k6kw4]
+        status:
+          $ref: "#/components/schemas/ServerStatus"
+        limits:
+          $ref: "#/components/schemas/Limits"
+
+    Challenge:
+      type: object
+      required: [challenge, expiresAt]
+      properties:
+        challenge:
+          type: string
+          description: Base64url of 32 bytes. Single-use.
+        expiresAt:
+          type: string
+          format: date-time
+
+    Platform:
+      type: string
+      enum: [ios, android]
+
+    Provider:
+      type: string
+      enum: [apns, fcm]
+      description: "`apns` goes with `ios`, `fcm` with `android`."
+
+    ApnsEnvironment:
+      type: string
+      enum: [production, sandbox]
+
+    AppAttestAttestation:
+      type: object
+      required: [type, challenge, keyId]
+      properties:
+        type:
+          type: string
+          const: apple-app-attest
+        challenge:
+          type: string
+          description: From `GET /v1/challenge`.
+        keyId:
+          type: string
+          description: The App Attest key id, base64.
+        attestationObject:
+          type: string
+          description: Base64. Only on the first use of `keyId`.
+        assertion:
+          type: string
+          description: Base64. On later registrations.
+
+    PlayIntegrityAttestation:
+      type: object
+      required: [type, challenge, token]
+      properties:
+        type:
+          type: string
+          const: play-integrity
+        challenge:
+          type: string
+          description: From `GET /v1/challenge`.
+        token:
+          type: string
+          description: The Play Integrity token.
+
+    Attestation:
+      oneOf:
+        - $ref: "#/components/schemas/AppAttestAttestation"
+        - $ref: "#/components/schemas/PlayIntegrityAttestation"
+      discriminator:
+        propertyName: type
+        mapping:
+          apple-app-attest: "#/components/schemas/AppAttestAttestation"
+          play-integrity: "#/components/schemas/PlayIntegrityAttestation"
+
+    DeviceRegistration:
+      type: object
+      required: [platform, provider, token, appId, serverId]
+      properties:
+        platform:
+          $ref: "#/components/schemas/Platform"
+        provider:
+          $ref: "#/components/schemas/Provider"
+        token:
+          type: string
+          description: The APNs device token (hex) or the FCM registration token.
+        environment:
+          $ref: "#/components/schemas/ApnsEnvironment"
+          description: Required for `apns`, ignored for `fcm`.
+        appId:
+          type: string
+          description: Bundle ID or Android package. Must be on the relay's allow-list.
+          examples: [cz.peelco.jolt]
+        serverId:
+          type: string
+          examples: [srv_kzdvvj2umnduyauf35o36k6kw4]
+        attestation:
+          $ref: "#/components/schemas/Attestation"
+
+    DeviceRegistrationResponse:
+      type: object
+      required: [relayToken]
+      properties:
+        relayToken:
+          type: string
+          pattern: "^rt_[A-Za-z0-9_-]{43}$"
+          description: "`rt_` + base64url of 32 random bytes. Shown once."
+
+    Envelope:
+      type: object
+      required: [v, kid, n, ct]
+      description: |
+        AES-256-GCM ciphertext of the message, opaque to the relay. See
+        spec/protocol-v1.md §6.
+      properties:
+        v:
+          type: integer
+          const: 1
+        kid:
+          type: string
+          description: Base64url of the first 8 bytes of SHA-256(payloadKey).
+        n:
+          type: string
+          description: Base64url of the 12-byte nonce.
+        ct:
+          type: string
+          description: Base64url of the ciphertext followed by the 16-byte GCM tag.
+
+    MessageKind:
+      type: string
+      enum: [poke, test]
+
+    SendMessage:
+      type: object
+      required: [relayToken, kind, envelope]
+      properties:
+        relayToken:
+          type: string
+        kind:
+          $ref: "#/components/schemas/MessageKind"
+        envelope:
+          $ref: "#/components/schemas/Envelope"
+        ttlSeconds:
+          type: integer
+          minimum: 0
+          maximum: 86400
+          default: 3600
+        collapseId:
+          type: string
+          maxLength: 64
+          description: Becomes `apns-collapse-id` on the alert push.
+
+    SendRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/SendMessage"
+
+    SendStatus:
+      type: string
+      enum: [ok, unregistered, rate_limited, transient, rejected]
+      description: |
+        - `ok`: the provider accepted the message.
+        - `unregistered`: the provider token is gone, the registration is
+          revoked or unknown, or it belongs to another server. Stop using it.
+        - `rate_limited`: a per-registration or per-server limit was hit.
+        - `transient`: network error, provider 429 or 5xx. Retry later.
+        - `rejected`: malformed message or envelope, oversized payload, or
+          the provider rejected it for another reason.
+
+    SendResult:
+      type: object
+      required: [relayToken, status]
+      properties:
+        relayToken:
+          type: string
+        status:
+          $ref: "#/components/schemas/SendStatus"
+
+    SendResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SendResult"
+
+    Health:
+      type: object
+      required: [status, db]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        db:
+          type: string
+          enum: [up, down]
