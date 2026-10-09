@@ -1,0 +1,141 @@
+# Peelco GitLab CI — jolt-relay.
+stages:
+  - install
+  - check
+  - build
+  - deploy
+
+variables:
+  NODE_IMAGE: "node:22-alpine"
+
+.node:
+  image: $NODE_IMAGE
+  before_script:
+    - corepack enable
+    - pnpm config set store-dir .pnpm-store
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
+
+install:
+  stage: install
+  extends: .node
+  script:
+    - pnpm install --frozen-lockfile
+  artifacts:
+    paths:
+      - node_modules
+    expire_in: 1 day
+
+lint:
+  stage: check
+  extends: .node
+  needs: [install]
+  script:
+    - pnpm lint
+
+typecheck:
+  stage: check
+  extends: .node
+  needs: [install]
+  script:
+    - pnpm generate-routes
+    - pnpm typecheck
+
+# Fails when openapi/relay-v1.yaml and src/api/schemas.ts disagree about
+# component shapes, enum members, or which paths have route files.
+openapi:
+  stage: check
+  extends: .node
+  needs: [install]
+  script:
+    - pnpm openapi:check
+
+test:
+  stage: check
+  extends: .node
+  needs: [install]
+  script:
+    - pnpm test
+
+build:
+  stage: build
+  extends: .node
+  needs: [install, lint, typecheck, openapi, test]
+  script:
+    - pnpm build
+  artifacts:
+    paths:
+      - .output
+    expire_in: 7 days
+
+container:
+  stage: build
+  needs: [lint, typecheck, openapi, test]
+  image: docker:27
+  services:
+    - docker:27-dind
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+
+# Deploys to the box behind the `test` runner. The image is pulled from the
+# registry rather than rebuilt here, so what ships is exactly the artefact the
+# `container` job produced and pushed.
+#
+# TLS is handled by the shared Traefik via traefik-kop, which reads the labels
+# in deploy/docker-compose.test.yml off this host — see that file. Host name
+# and port come from the variables below; nothing about the deploy host is in
+# the tree.
+#
+# Required CI/CD variables (Settings -> CI/CD -> Variables, masked):
+#   APP_HOST             the test relay's public name (not masked)
+#   APP_HOST_PORT        host port the app binds and traefik-kop routes to
+#                        (not masked); must differ from jolt-server's
+#   BETTER_AUTH_SECRET   openssl rand -base64 48
+#   POSTGRES_PASSWORD
+#   APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_P8   all three, or iOS registrations
+#     are refused with provider_unavailable (the deploy runs in production mode)
+# Optional:
+#   FCM_SERVICE_ACCOUNT  Firebase service account JSON or base64; without it
+#                        Android registrations get provider_unavailable
+#   APP_ATTEST_TEAM_ID, PLAY_INTEGRITY_SERVICE_ACCOUNT, ATTESTATION_MODE,
+#   ALLOWED_APP_IDS      see .env.example
+deploy to test:
+  stage: deploy
+  image: docker:27-cli
+  # `test` alone: the test deploy runner carries no project tag, and requiring
+  # one matched no runner at all, so the job sat pending forever rather than
+  # failing visibly.
+  tags:
+    - test
+  needs:
+    - container
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: on_success
+    - when: never
+  environment:
+    name: test
+    url: https://$APP_HOST
+  before_script:
+    - export DOCKER_CLIENT_TIMEOUT=300
+    - export COMPOSE_HTTP_TIMEOUT=300
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - export RELAY_IMAGE="$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - cd deploy
+    - docker compose -f docker-compose.yml -f docker-compose.test.yml pull
+    # `up -d` runs `migrate` to completion before starting `app`, so a schema
+    # change is applied by the same deploy that ships the code needing it.
+    - docker compose -f docker-compose.yml -f docker-compose.test.yml -p jolt_relay_test up -d --remove-orphans
+  after_script:
+    - docker image prune -f
