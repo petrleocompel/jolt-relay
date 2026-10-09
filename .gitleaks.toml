@@ -1,0 +1,27 @@
+# gitleaks config: the default rules, minus the fixtures they misread.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "UUID fixtures in tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)tests/''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''']
+
+[[allowlists]]
+description = "The published test key of the protocol vectors, and their copies"
+paths = ['''(^|/)spec/vectors/''', '''(^|/)tests/vectors/''']
+
+[[allowlists]]
+description = "Truncated placeholder keys in the docs (MIG...)"
+targetRules = ["private-key"]
+regexTarget = "secret"
+regexes = ['''MIG\.\.\.''']
+
+[[allowlists]]
+description = "Identifiers the generic rule reads as secrets"
+targetRules = ["generic-api-key"]
+regexTarget = "secret"
+regexes = ['''^X509Certificate$''']

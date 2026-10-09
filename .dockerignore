@@ -1,0 +1,19 @@
+# Keep the build context to what the Dockerfile needs.
+.git
+node_modules
+.pnpm-store
+.output
+.nitro
+.tanstack
+.vinxi
+dist
+coverage
+docs
+.github
+.env
+.env.*
+!.env.example
+*.p8
+service-account*.json
+*.log
+.DS_Store
