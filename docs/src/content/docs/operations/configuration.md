@@ -42,6 +42,8 @@ setting it at all.
 | [`LIMIT_PER_SERVER_PER_DAY`](#limit_per_registration_per_day-limit_per_server_per_day) | No             | admin setting, `20000`  |
 | [`SERVER_REGISTRATION_OPEN`](#server_registration_open)                          | No                   | admin setting, open     |
 | [`BURST_*`](#burst-smoothing)                                                    | No                   | see entry               |
+| [`TRUST_PROXY_HOPS`](#trust_proxy_hops)                                          | No                   | `0`; `1` in the compose files |
+| [`RATE_LIMIT_*`](#per-address-limits)                                            | No                   | see entry               |
 | [`DEAD_REGISTRATION_RETENTION_DAYS`](#dead_registration_retention_days)          | No                   | `7`                     |
 | [`STATS_HOURLY_RETENTION_DAYS`](#stats_hourly_retention_days-stats_daily_retention_days) | No           | `90`                    |
 | [`STATS_DAILY_RETENTION_DAYS`](#stats_hourly_retention_days-stats_daily_retention_days) | No            | `730`                   |
@@ -271,6 +273,39 @@ In-memory token buckets, per relay process.
 | `BURST_REGISTRATION_REFILL_PER_SECOND` | `0.2`   | Sustained rate per registration         |
 
 All four must be positive numbers.
+
+### Per-address limits
+
+In-memory token buckets per client address (per /64 for IPv6), per relay
+process, on the endpoints apps call without credentials. Past them the
+relay answers `429 rate_limited` with `Retry-After`. They are generous on
+purpose: carrier NAT puts many phones behind one address.
+
+| Variable                                 | Default | Meaning                                                  |
+| ---------------------------------------- | ------- | -------------------------------------------------------- |
+| `RATE_LIMIT_CHALLENGE_CAPACITY`          | `60`    | `GET /v1/challenge` calls one address can make in a burst |
+| `RATE_LIMIT_CHALLENGE_REFILL_PER_SECOND` | `1`     | Sustained rate per address                               |
+| `RATE_LIMIT_DEVICES_CAPACITY`            | `30`    | `POST /v1/devices` and `/v1/devices/unregister` calls, together, in a burst |
+| `RATE_LIMIT_DEVICES_REFILL_PER_SECOND`   | `0.5`   | Sustained rate per address                               |
+
+### `TRUST_PROXY_HOPS`
+
+How many reverse proxies stand between the internet and the relay. The
+per-address limits need the client's address, and behind a proxy the socket
+only shows the proxy's.
+
+- `0`, the default when the relay runs on its own (`pnpm dev`):
+  `X-Forwarded-For` is ignored and the socket's address counts.
+- `N`: the address `N` entries from the right of `X-Forwarded-For` counts.
+  Each proxy appends the address it received the request from, so that is
+  the one the outermost trusted proxy saw, and whatever a client wrote into
+  the header itself is ignored.
+
+The compose files set `1`, for their Caddy or Traefik. Add one for every
+further proxy or load balancer in front. Too high a number lets a client
+choose its own address, and so its own bucket; too low lumps every client
+together behind the proxy's address. Make sure the app's port is only
+reachable through the proxy, or a direct caller could forge the header.
 
 ## Retention
 

@@ -62,6 +62,13 @@ export class TokenBucket {
     return true;
   }
 
+  /** Whole seconds until the next token, for a `Retry-After` header. 0 when one is there. */
+  secondsUntilToken(now: number): number {
+    this.refill(now);
+    if (this.tokens >= 1) return 0;
+    return Math.ceil((1 - this.tokens) / this.refillPerSecond);
+  }
+
   /** True once the bucket has refilled completely, i.e. forgetting it changes nothing. */
   isFull(now: number): boolean {
     this.refill(now);
@@ -75,61 +82,43 @@ export class TokenBucket {
   }
 }
 
-export interface BurstConfig {
-  serverCapacity: number;
-  serverRefillPerSecond: number;
-  registrationCapacity: number;
-  registrationRefillPerSecond: number;
-}
-
 /**
- * One bucket per server and one per registration, created on first use.
- * Full buckets are swept now and then, since a full bucket and no bucket
- * behave identically, so memory follows active senders rather than every
- * registration ever seen.
+ * One token bucket per key, all with the same capacity and refill, created
+ * on first use. Full buckets are swept now and then, since a full bucket and
+ * no bucket behave identically, so memory follows active callers rather
+ * than every key ever seen.
  */
-export class BurstLimiter {
+export class KeyedBuckets {
   private buckets = new Map<string, TokenBucket>();
   private lastSweep: number;
 
   constructor(
-    private readonly config: BurstConfig,
+    private readonly capacity: number,
+    private readonly refillPerSecond: number,
     now: number = Date.now(),
   ) {
     this.lastSweep = now;
   }
 
-  /**
-   * Takes one token from the server's bucket, then one from the
-   * registration's. A message refused by the second still spent the first:
-   * the server did try to send it.
-   */
-  allow(serverId: string, registrationId: string, now: number = Date.now()): boolean {
-    this.sweep(now);
-    const server = this.bucket(
-      serverSubject(serverId),
-      this.config.serverCapacity,
-      this.config.serverRefillPerSecond,
-      now,
-    );
-    if (!server.take(now)) return false;
-    const registration = this.bucket(
-      registrationSubject(registrationId),
-      this.config.registrationCapacity,
-      this.config.registrationRefillPerSecond,
-      now,
-    );
-    return registration.take(now);
+  /** Takes one token from `key`'s bucket if there is one. */
+  take(key: string, now: number = Date.now()): boolean {
+    return this.bucket(key, now).take(now);
+  }
+
+  /** Whole seconds until `key` has a token again. */
+  secondsUntilToken(key: string, now: number = Date.now()): number {
+    return this.buckets.get(key)?.secondsUntilToken(now) ?? 0;
   }
 
   get size(): number {
     return this.buckets.size;
   }
 
-  private bucket(key: string, capacity: number, refill: number, now: number): TokenBucket {
+  private bucket(key: string, now: number): TokenBucket {
+    this.sweep(now);
     let bucket = this.buckets.get(key);
     if (!bucket) {
-      bucket = new TokenBucket(capacity, refill, now);
+      bucket = new TokenBucket(this.capacity, this.refillPerSecond, now);
       this.buckets.set(key, bucket);
     }
     return bucket;
@@ -141,6 +130,42 @@ export class BurstLimiter {
     for (const [key, bucket] of this.buckets) {
       if (bucket.isFull(now)) this.buckets.delete(key);
     }
+  }
+}
+
+export interface BurstConfig {
+  serverCapacity: number;
+  serverRefillPerSecond: number;
+  registrationCapacity: number;
+  registrationRefillPerSecond: number;
+}
+
+/** One bucket per server and one per registration: the send path's burst smoothing. */
+export class BurstLimiter {
+  private readonly servers: KeyedBuckets;
+  private readonly registrations: KeyedBuckets;
+
+  constructor(config: BurstConfig, now: number = Date.now()) {
+    this.servers = new KeyedBuckets(config.serverCapacity, config.serverRefillPerSecond, now);
+    this.registrations = new KeyedBuckets(
+      config.registrationCapacity,
+      config.registrationRefillPerSecond,
+      now,
+    );
+  }
+
+  /**
+   * Takes one token from the server's bucket, then one from the
+   * registration's. A message refused by the second still spent the first:
+   * the server did try to send it.
+   */
+  allow(serverId: string, registrationId: string, now: number = Date.now()): boolean {
+    if (!this.servers.take(serverId, now)) return false;
+    return this.registrations.take(registrationId, now);
+  }
+
+  get size(): number {
+    return this.servers.size + this.registrations.size;
   }
 }
 

@@ -113,6 +113,19 @@ const envSchema = z.object({
   BURST_REGISTRATION_CAPACITY: z.coerce.number().positive().default(20),
   BURST_REGISTRATION_REFILL_PER_SECOND: z.coerce.number().positive().default(0.2),
 
+  /**
+   * How many reverse proxies the operator runs in front of the relay. 0 (the
+   * default): X-Forwarded-For is ignored and the socket's address counts.
+   * N: the address N entries from the right of X-Forwarded-For counts. Set it
+   * to the real number — too high lets a client choose its own address.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+  // Per-IP limits on the endpoints apps call without credentials.
+  RATE_LIMIT_CHALLENGE_CAPACITY: z.coerce.number().positive().default(60),
+  RATE_LIMIT_CHALLENGE_REFILL_PER_SECOND: z.coerce.number().positive().default(1),
+  RATE_LIMIT_DEVICES_CAPACITY: z.coerce.number().positive().default(30),
+  RATE_LIMIT_DEVICES_REFILL_PER_SECOND: z.coerce.number().positive().default(0.5),
+
   // Retention windows for the cron worker.
   DEAD_REGISTRATION_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
   STATS_HOURLY_RETENTION_DAYS: z.coerce.number().int().positive().default(90),

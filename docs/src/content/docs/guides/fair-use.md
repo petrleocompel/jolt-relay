@@ -70,6 +70,24 @@ recorded, and the push may be retried later. Retrying immediately does not
 help. A burst bucket needs seconds to refill, and a daily limit only resets
 at midnight UTC.
 
+## Per-address limits
+
+The endpoints apps call without credentials are limited per client address
+(per /64 for IPv6), in memory, per relay process:
+
+| Endpoints                                              | Burst | Sustained       |
+| ------------------------------------------------------ | ----- | --------------- |
+| `GET /v1/challenge`                                     | 60    | 1 per second    |
+| `POST /v1/devices` and `POST /v1/devices/unregister`, together | 30 | 1 every 2 seconds |
+
+Past them the relay answers `429 rate_limited` with a `Retry-After` header,
+and the app should wait that long. An app registers a handful of times a day
+at most, and many phones can share one carrier address, so these only ever
+stop floods. Operators can change them; see
+[Configuration](/jolt-relay/operations/configuration/#per-address-limits).
+They do not apply to `/v1/send`, which servers authenticate for and which
+has its own limits above.
+
 ## Request limits
 
 | Limit                       | Value              | When exceeded                                  |

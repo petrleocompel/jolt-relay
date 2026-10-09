@@ -10,6 +10,8 @@ export class RelayError extends Error {
     readonly status: number,
     readonly code: string,
     message?: string,
+    /** Extra response headers, e.g. `Retry-After` on a 429. */
+    readonly headers?: Record<string, string>,
   ) {
     super(message ?? code);
     this.name = "RelayError";
@@ -26,10 +28,10 @@ export class RelayError extends Error {
   }
 }
 
-export function json(body: unknown, status = 200): Response {
+export function json(body: unknown, status = 200, headers?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...headers },
   });
 }
 
@@ -39,7 +41,7 @@ export function noContent(): Response {
 
 export function errorResponse(error: unknown): Response {
   if (error instanceof RelayError) {
-    return json({ error: error.code, message: error.message }, error.status);
+    return json({ error: error.code, message: error.message }, error.status, error.headers);
   }
   if (error instanceof z.ZodError) {
     const first = error.issues[0];

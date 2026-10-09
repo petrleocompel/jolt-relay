@@ -38,9 +38,15 @@ to deliver a push and to keep the service fair. This page lists all of it.
   `transient`, `rejected`).
 
 The relay also sees the network address of whoever connects to it, as every
-web service does. The relay application does not record it with servers,
-devices or messages. A reverse proxy in front of it may log requests,
-depending on how its operator configured it.
+web service does. For the endpoints apps call without credentials, it keys
+its [per-address limits](/jolt-relay/guides/fair-use/#per-address-limits) on
+that address (on the /64 for IPv6). Those counters live only in the relay
+process's memory, are dropped within minutes of the address going quiet, and
+are lost on every restart; the address is never written to the database or
+the logs, and never recorded with servers, devices or messages. A reverse
+proxy in front of the relay may log requests, depending on how its operator
+configured it. A `relayToken` is never part of a URL, so it is not in those
+logs either.
 
 ## What the relay does not see
 

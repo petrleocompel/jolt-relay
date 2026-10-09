@@ -94,6 +94,7 @@ Branch on `error`. The `message` is for logs and may change between releases.
 | `too_many_messages`    | `413`  | More than 100 messages in one `POST /v1/send`.                                             |
 | `payload_too_large`    | `413`  | The request body is over the size limit (1 MiB for `/v1/send`, 64 KiB elsewhere).          |
 | `invalid_request`      | `422`  | The body does not match the schema. The message names the first offending field.          |
+| `rate_limited`         | `429`  | Too many calls from one address to `GET /v1/challenge`, `POST /v1/devices` or `POST /v1/devices/unregister`. `Retry-After` says how many seconds to wait. See [Fair use](/jolt-relay/guides/fair-use/#per-address-limits). |
 | `provider_unavailable` | `503`  | `POST /v1/devices` for a provider this relay has no credentials for.                       |
 
 An unexpected failure on the relay's side is `500 internal_error`.
