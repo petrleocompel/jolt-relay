@@ -4,14 +4,19 @@
 #   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.test.yml up -d
 #
 # traefik-kop needs a published host port to route to, so the app is bound on
-# APP_HOST_PORT and the loadbalancer port matches it. Both the port and the
-# host name come from CI variables; nothing about the deploy host is in the
-# tree.
+# APP_HOST_PORT and the loadbalancer port matches it. The port, the host name
+# and the address it binds to come from CI variables; nothing about the
+# deploy host is in the tree.
+#
+# APP_BIND_ADDRESS should be the one address the Traefik host reaches this box
+# on, never all interfaces: the relay trusts the last X-Forwarded-For entry
+# (TRUST_PROXY_HOPS=1), so anyone who could reach the port directly could
+# choose their own address for the per-IP limits.
 services:
   app:
     image: ${RELAY_IMAGE:?set RELAY_IMAGE to the registry tag}
     ports:
-      - "${APP_HOST_PORT:?set APP_HOST_PORT to the host port traefik-kop routes to}:3000"
+      - "${APP_BIND_ADDRESS:?set APP_BIND_ADDRESS to the address the reverse proxy reaches this host on}:${APP_HOST_PORT:?set APP_HOST_PORT to the host port traefik-kop routes to}:3000"
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.jolt-relay.rule=Host(`${APP_HOST:?set APP_HOST to the test host}`)"

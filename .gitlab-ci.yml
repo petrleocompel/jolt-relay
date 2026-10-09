@@ -100,6 +100,9 @@ container:
 #   APP_HOST             the test relay's public name (not masked)
 #   APP_HOST_PORT        host port the app binds and traefik-kop routes to
 #                        (not masked); must differ from jolt-server's
+#   APP_BIND_ADDRESS     the address the Traefik host reaches the runner's box
+#                        on (not masked); the port is bound there only, so it
+#                        is not reachable on other interfaces
 #   BETTER_AUTH_SECRET   openssl rand -base64 48
 #   POSTGRES_PASSWORD
 #   APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_P8   all three, or iOS registrations
