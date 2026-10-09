@@ -134,10 +134,14 @@ Response `201`: `{"relayToken":"rt_…"}`.
 - Unknown `serverId` → `404 {"error":"unknown_server"}`.
 - Blocked server → `403 {"error":"server_blocked"}`.
 
-### `DELETE /v1/devices/{relayToken}`
+### `POST /v1/devices/unregister`
 
-Revokes the registration. Possession of the token is the authorization. Returns
-`204` even when the token is unknown.
+Request: `{"relayToken":"rt_…"}`. Revokes the registration. Possession of the
+token is the authorization. Returns `204` even when the token is unknown.
+
+The token travels in the body rather than the path so that it stays out of
+access logs. This replaces the `DELETE /v1/devices/{relayToken}` of the first
+draft (see C5).
 
 ## 5. Sending (server → relay)
 
@@ -303,3 +307,117 @@ Accepts `{ "token": "…" }` or `{ "relayToken": "…" }`.
 - `payloadKey` is stored in the keychain (iOS: accessible after first unlock,
   in a shared access group so the Notification Service Extension can read it)
   or in the Android Keystore-backed encrypted storage.
+
+## 9. Clarifications (2026-10-09)
+
+The first implementation round in all four repositories turned up these gaps.
+They are part of v1 and take precedence over anything above that they
+contradict.
+
+**C1. `relay.url`.** This is the relay's base URL. It may include a path
+prefix, and a trailing slash is optional. Clients make sure it ends in `/`
+and resolve `v1/…` against it.
+
+**C2. When a server registers.** A jolt-server registers with the relay lazily,
+and always before it answers `GET /push/config` with `transport: "relay"`. That
+way a device registration never meets `unknown_server`. On `404 unknown_server`
+from `/v1/send`, the server registers again once and retries once.
+
+**C3. Whole-request errors from `/v1/send`, as jolt-server maps them.** These
+apply to every message in the request:
+
+| Relay response | Mapped to |
+|---|---|
+| `401`, `413`, `422`, `403 server_blocked` | `rejected` |
+| `429`, `5xx`, network errors | `transient` |
+| `404 unknown_server` | re-register once and retry (C2) |
+
+**C4. TTL and collapse.** jolt-server sends `ttlSeconds: 300` for pokes and
+tests, because a stimulus arriving late is worse than one that never arrives.
+It sends `collapseId` = `pokeID` / `testID`. FCM messages carry no
+`collapse_key`.
+
+**C5. Unregistering.** `POST /v1/devices/unregister` with the token in the body
+(section 4). There is no `DELETE /v1/devices/{relayToken}`.
+
+**C6. Recovering from a revoked registration.**
+- When the relay answers `unregistered` for a `relayToken`, jolt-server
+  disables that device row.
+- If an app later posts the same `relayToken` to `POST /devices/push-token`,
+  jolt-server answers `410 {"error":"relay_token_revoked"}` and does **not**
+  re-enable the row.
+- On that `410`, the app discards the `relayToken` and its `payloadKey`,
+  registers with the relay again, and posts the new token.
+
+Apps also register with the relay again whenever the provider token, the
+server, or the relay URL changes.
+
+**C7. No stale registrations.** Whenever an app replaces a registration, it
+removes the old one on both sides: `DELETE /devices/push-token` on jolt-server
+with the old `token` / `relayToken`, and `/v1/devices/unregister` on the relay.
+"Replacing" covers:
+- switching transport for a server (`apns` ↔ `relay`);
+- getting a new `relayToken`;
+- switching server.
+
+Otherwise the phone gets every poke twice.
+
+**C8. Key rotation.** Every new `relayToken` comes with a freshly generated
+`payloadKey`. The receiving app keeps the immediately previous key, selected by
+`kid`, for 24 hours, so pushes already in flight still decrypt.
+
+**C9. No plaintext over a relay registration.** While an app holds a relay
+registration for its current server, it drops any `poke` or `test` push that
+has no `enc`. Decrypted content always overrides anything the relay put outside
+the envelope. The alert text the relay builds is only a fallback. Direct APNs
+registrations are unaffected.
+
+**C10. FCM fallback.** FCM has no system-rendered alert. When decryption fails,
+the Android app shows a localized generic notification itself and fires
+nothing.
+
+**C11. Attestation encodings.**
+- App Attest `keyId`, `attestationObject` and `assertion` are standard base64
+  with padding, not base64url.
+- Client data is the UTF-8 string
+  `jolt-relay-v1|<challenge>|<token>|<serverId>`, where `<challenge>` is the
+  exact base64url string returned by `/v1/challenge`.
+- Play Integrity (standard request): `requestHash` = base64url(SHA-256(client
+  data)). The relay also accepts base64 and hex encodings of that digest, and
+  accepts it as a classic `nonce`.
+
+**C12. Device listing.** For a relay registration, `tokenSuffix` in jolt-server's
+`GET /devices` is the last 8 characters of the `relayToken`.
+`Device.platform` includes `android`.
+
+**C13. `serverId` in payloads.** It is required inside relay envelopes. It may
+be absent in direct-APNs payloads.
+
+**C14. Platform and provider.** The relay only accepts `ios` with `apns` and
+`android` with `fcm`.
+
+**C15. Size.** A serialized `envelope` is at most 3072 bytes. Anything larger
+gets `rejected`.
+
+**C16. Additional relay error codes.** These are defined in
+`openapi/relay-v1.yaml`:
+- `400 invalid_json`
+- `422 invalid_request`
+- `403 app_not_allowed`
+- `403 registration_closed`
+- `503 provider_unavailable`
+- `413 too_many_messages`
+- `413 payload_too_large`
+
+**C17. Opt-in is revocable.** When a server registers again without `name` or
+`publicUrl`, the relay clears the stored value.
+
+**C18. Unknown `transport`.** An app that gets an unknown `transport` from
+`/push/config` treats it as an error and keeps its current registration.
+
+**C19. Test status.** `TestPushStatus.pushTransport` is authoritative.
+`apnsConfigured` stays only for old app builds and is `true` whenever push is
+deliverable at all, relay included.
+
+**C20. Ack path on Android.** An FCM data message is acked with
+`path: "background"`.
