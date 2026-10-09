@@ -19,10 +19,11 @@ only record of sending.
 - If you are petrleocompel's agent: `origin` in this clone is his private GitLab, whose pipeline runs the checks and deploys the test instance, and `github` is the public repository. Push every `main` commit to both (`git push origin main && git push github main`), and push to `github` only `main` and release tags.
 - Everyone else: GitHub Actions cover checks, the Docker image, releases and the docs site.
 
-## Renaming the repository
+## Where the repository's name is spelled
 
-The GitHub repository's name is not settled. Links to it and to the docs site
-are kept in few places so that a rename stays mechanical:
+The repository is `petrleocompel/jolt-relay`, matching `jolt-server`,
+`jolt-ios` and `jolt-android`. Links to it and to the docs site are kept in
+few places, so they stay consistent:
 
 - `docs/repo.config.mjs` for the whole docs site; pages write placeholders
   such as `@REPO_URL@` and `@BASE@` instead of the name.
