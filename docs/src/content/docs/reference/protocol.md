@@ -190,8 +190,10 @@ One high-priority data message through the FCM HTTP v1 API:
 }
 ```
 
-There is no notification block. The Android app decrypts the message, shows
-the notification itself and fires the stimulus. `UNREGISTERED`,
+There is no notification block, and no `collapse_key`: `collapseId` only
+reaches APNs (C4). The Android app decrypts the message, shows the
+notification itself and fires the stimulus; when it cannot decrypt, it shows a
+localized generic notification and fires nothing (C10). `UNREGISTERED`,
 `SENDER_ID_MISMATCH` and `404` are `unregistered`; `QUOTA_EXCEEDED`,
 `UNAVAILABLE`, `INTERNAL`, `429` and `5xx` are `transient`; anything else is
 `rejected`.
@@ -211,3 +213,32 @@ The apps only register with relay hosts on a built-in allow-list, so a
 self-hosted server cannot redirect device tokens to an arbitrary relay.
 `payloadKey` is kept in the iOS keychain, readable by the Notification Service
 Extension, or in Android Keystore-backed encrypted storage.
+
+## Clarifications
+
+Section 9 of the spec settles what the first implementation round left open.
+It is part of v1 and wins over anything earlier in the spec it contradicts.
+In short:
+
+| | Clarification |
+| --- | --- |
+| C1 | The relay URL is a base URL, possibly with a path prefix; clients resolve `v1/…` against it with a trailing `/`. |
+| C2 | jolt-server registers before it advertises `transport: "relay"`, and on `404 unknown_server` registers once and retries once. |
+| C3 | Whole-request errors from `/v1/send` map to `rejected` (`401`, `413`, `422`, `403 server_blocked`) or `transient` (`429`, `5xx`, network). |
+| C4 | jolt-server sends `ttlSeconds: 300` and the poke or test id as `collapseId`; FCM messages carry no `collapse_key`. |
+| C5 | Unregistering is `POST /v1/devices/unregister` with the token in the body. |
+| C6 | After `unregistered`, jolt-server disables the device and refuses the same `relayToken` with `410 relay_token_revoked`; the app registers again. |
+| C7 | An app that replaces a registration removes the old one from both jolt-server and the relay. |
+| C8 | Every new `relayToken` comes with a new `payloadKey`; the app keeps the previous key for 24 hours. |
+| C9 | With a relay registration, the app drops pokes and tests without `enc`; decrypted content always wins over the relay's fallback text. |
+| C10 | On FCM, an undecryptable message gets a generic notification and fires nothing. |
+| C11 | App Attest values are standard base64 with padding; the challenge goes into the client data verbatim; Play Integrity's `requestHash` is base64url of SHA-256(client data). |
+| C12 | jolt-server lists a relay registration by the last 8 characters of its `relayToken`. |
+| C13 | `serverId` is required inside relay envelopes. |
+| C14 | `ios` goes only with `apns`, `android` only with `fcm`. |
+| C15 | A serialized envelope is at most 3 072 bytes. |
+| C16 | The relay's extra error codes are defined in `openapi/relay-v1.yaml`. |
+| C17 | Registering without `name` or `publicUrl` clears the stored value. |
+| C18 | An app treats an unknown `transport` as an error and keeps its registration. |
+| C19 | jolt-server's `TestPushStatus.pushTransport` is authoritative. |
+| C20 | Android acks an FCM data message with `path: "background"`. |

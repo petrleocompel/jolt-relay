@@ -132,7 +132,12 @@ The silent push is skipped when the alert already came back `unregistered`.
 | The relay forgot the server                       | `404 unknown_server`; the server re-registers |
 | The operator blocked the server                   | `403 server_blocked` on every request        |
 
-jolt-server treats `rate_limited` and `transient` as retryable, drops a
-registration that comes back `unregistered`, and records the poke either way.
+jolt-server treats `rate_limited` and `transient` as retryable and records
+the poke either way. A registration that comes back `unregistered` is
+disabled on the server for good: if the app later posts the same
+`relayToken`, jolt-server answers `410 relay_token_revoked`, and the app
+registers with the relay again, with a fresh `payloadKey` (protocol C6, C8).
+When an app replaces a registration for any reason, it removes the old one
+on both sides, or the phone would get every poke twice (C7).
 The [API overview](/jolt-relay/reference/api-overview/) lists every status and
 error code.

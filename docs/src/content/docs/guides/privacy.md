@@ -65,7 +65,11 @@ logs either.
 
 The iOS alert push carries only a localized fallback text
 (`PUSH_FALLBACK_TITLE`, `PUSH_FALLBACK_POKE_BODY` or `PUSH_FALLBACK_TEST_BODY`)
-and the envelope. The app replaces the text after decrypting.
+and the envelope. The app replaces the text after decrypting: decrypted
+content always wins over anything the relay put outside the envelope. And
+while an app is registered through a relay, it drops any poke or test that
+arrives without an envelope at all, so nobody on the path, relay included,
+can make it fire a stimulus with content of their own (protocol C9).
 
 ## What is stored, and for how long
 

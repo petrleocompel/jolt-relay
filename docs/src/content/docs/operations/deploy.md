@@ -148,7 +148,17 @@ Then point your proxy at `127.0.0.1:7386`. The proxy must:
 - pass the `Authorization` header through unchanged, since servers
   authenticate with it;
 - allow request bodies of at least 1 MiB, the size of a full
-  `POST /v1/send`.
+  `POST /v1/send`;
+- append the client's address to `X-Forwarded-For`, and be the only way to
+  reach the app's port. The relay counts its per-address limits on the entry
+  your proxy appended; see
+  [`TRUST_PROXY_HOPS`](/jolt-relay/operations/configuration/#trust_proxy_hops).
+
+The relay's URL may include a path prefix, such as
+`https://relay.example/jolt/`. Servers and apps make sure it ends in `/` and
+resolve `v1/…` against it (protocol C1), so the proxy has to strip the prefix
+before forwarding. The admin UI expects to be served from the root, so give
+it its own origin if you prefix the API.
 
 If the admin UI is reached on an origin other than `https://$APP_HOST`, set
 `PUBLIC_URL` (or `BETTER_AUTH_URL` outside Compose) to that origin, or admin

@@ -34,7 +34,10 @@ info:
     url: https://www.gnu.org/licenses/agpl-3.0.html
 servers:
   - url: https://relay.example
-    description: Placeholder. Use the relay your app build trusts.
+    description: |
+      Placeholder. Use the relay your app build trusts. A relay URL is a base
+      URL and may include a path prefix; clients make sure it ends in `/` and
+      resolve `v1/…` against it (protocol C1).
 tags:
   - name: Servers
     description: Called by self-hosted jolt-servers, with a server JWT.
