@@ -421,3 +421,17 @@ deliverable at all, relay included.
 
 **C20. Ack path on Android.** An FCM data message is acked with
 `path: "background"`.
+
+**C21. Back-off on app endpoints.** `GET /v1/challenge`, `POST /v1/devices`
+and `POST /v1/devices/unregister` are rate limited per client address. Over the
+limit they return `429 {"error":"rate_limited"}` with a `Retry-After` header in
+seconds. Apps wait at least that long before trying again, and keep their
+current registration in the meantime.
+
+**C22. No attestation on Android.** Jolt does not require Google Play
+installs: the Android app is also distributed outside Google Play, for example
+as a GitHub release APK. Android registrations therefore carry no
+`attestation`, and the relay never asks Google to verify one, in any
+`ATTESTATION_MODE`. Rate limits (C21 and section 5) are the abuse control for
+Android. This supersedes the Play Integrity parts of section 4 and C11. App
+Attest on iOS is unchanged.
