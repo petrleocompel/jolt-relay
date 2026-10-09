@@ -150,6 +150,32 @@ describe("attestRegistration", () => {
     });
   });
 
+  it("finds an attested key whether or not the client pads its keyId", async () => {
+    const { deps, store } = setup();
+    const first = firstRegistration();
+    await attestRegistration(first.body, { ...deps, verifyAttestationObject: first.verifyAttestationObject });
+    const padded = first.fake.keyId.toString("base64");
+    expect([...store.keys.keys()]).toEqual([padded]);
+
+    const { challenge } = issueChallenge(key);
+    const assertion = makeAssertion({
+      privateKey: first.fake.credential.privateKey,
+      appId: `${TEAM}.cz.peelco.jolt`,
+      clientData: appAttestClientData(challenge, TOKEN, SERVER),
+      counter: 1,
+    });
+    const outcome = await attestRegistration(
+      iosBody({
+        type: "apple-app-attest",
+        challenge,
+        keyId: padded.replace(/=+$/, ""),
+        assertion: assertion.toString("base64"),
+      }),
+      deps,
+    );
+    expect(outcome).toEqual({ result: "verified", type: "apple-app-attest", appAttestKeyId: padded });
+  });
+
   it("fails an assertion for a key that was never attested", async () => {
     const { deps } = setup();
     const { challenge } = issueChallenge(key);

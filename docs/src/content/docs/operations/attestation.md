@@ -52,7 +52,8 @@ Both kinds of attestation are bound to a fresh challenge:
    jolt-relay-v1|<challenge>|<token>|<serverId>
    ```
 
-   where `<token>` is the APNs or FCM token it is registering and `<serverId>`
+   where `<challenge>` is the exact base64url string the relay returned,
+   `<token>` is the APNs or FCM token it is registering and `<serverId>`
    the server it is registering for. That ties the attestation to this
    challenge, this token and this server; it cannot be replayed for another.
 3. The app sends the attestation with `POST /v1/devices`.
@@ -68,11 +69,15 @@ challenges issued in the last five minutes.
 {
   "type": "apple-app-attest",
   "challenge": "…",
-  "keyId": "<App Attest key id, base64>",
-  "attestationObject": "<base64, only on first use of keyId>",
-  "assertion": "<base64, on later registrations>"
+  "keyId": "<App Attest key id>",
+  "attestationObject": "<only on first use of keyId>",
+  "assertion": "<on later registrations>"
 }
 ```
+
+All three are standard base64 with padding, not base64url (protocol C11).
+The relay also accepts them unpadded, and stores the key under its padded
+form, so a key attested once is found however the app spells it later.
 
 - **First use of a key.** The app generates an App Attest key and attests it
   with `SHA-256(client data)` as the client data hash. The relay verifies the
@@ -101,7 +106,8 @@ or `APNS_TEAM_ID` when that is unset. Without either, App Attest outcomes are
 
 - The app requests an integrity token with the **request hash** (standard
   requests) or **nonce** (classic requests) set to `SHA-256(client data)`,
-  encoded as base64url. Standard base64 and hex are accepted as well.
+  encoded as base64url (protocol C11). Standard base64 and hex are accepted as
+  well.
 - The relay has Google decode the token and checks that:
   - it was requested by the package being registered, with the expected
     hash, within the last ten minutes;

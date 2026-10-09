@@ -122,10 +122,14 @@ paths:
         Registering the same provider token for the same server again returns
         a new `relayToken` and revokes the old one.
 
-        For App Attest the client data hash is SHA-256 of the UTF-8 string
-        `jolt-relay-v1|<challenge>|<token>|<serverId>`. Play Integrity's
-        request hash (or classic nonce) is the same SHA-256, as base64url;
-        base64 and hex are accepted too.
+        Client data is the UTF-8 string
+        `jolt-relay-v1|<challenge>|<token>|<serverId>`, where `<challenge>`
+        is the exact base64url string `GET /v1/challenge` returned. App Attest
+        signs its SHA-256 as the client data hash; App Attest values
+        (`keyId`, `attestationObject`, `assertion`) are standard base64 with
+        padding. Play Integrity's `requestHash` is base64url of the same
+        SHA-256; base64 and hex encodings are accepted too, and so is the
+        digest as a classic `nonce` (protocol C11).
 
         `ATTESTATION_MODE` decides what attestation does: `off` skips it,
         `log` (the default before public launch) checks and records the
@@ -421,13 +425,13 @@ components:
           description: From `GET /v1/challenge`.
         keyId:
           type: string
-          description: The App Attest key id, base64.
+          description: The App Attest key id, standard base64 with padding.
         attestationObject:
           type: string
-          description: Base64. Only on the first use of `keyId`.
+          description: Standard base64 with padding. Only on the first use of `keyId`.
         assertion:
           type: string
-          description: Base64. On later registrations.
+          description: Standard base64 with padding. On later registrations.
 
     PlayIntegrityAttestation:
       type: object

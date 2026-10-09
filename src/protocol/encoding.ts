@@ -20,7 +20,10 @@ export function fromBase64Url(value: string): Buffer | null {
   return Buffer.from(value, "base64url");
 }
 
-/** Standard base64 with or without padding, as App Attest values arrive. */
+/**
+ * Standard base64. C11 says App Attest values carry padding; it is accepted
+ * without it too, since the bytes are the same either way.
+ */
 export function fromBase64(value: string): Buffer | null {
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(value)) return null;
   return Buffer.from(value, "base64");

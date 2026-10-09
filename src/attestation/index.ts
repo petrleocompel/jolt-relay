@@ -115,9 +115,12 @@ export async function attestRegistration(
     return { result: "unverified", type, detail: "APP_ATTEST_TEAM_ID is not configured" };
   }
   const appId = `${deps.teamId}.${body.appId}`;
-  const keyId = attestation.keyId;
-  const keyIdBytes = fromBase64(keyId);
+  const keyIdBytes = fromBase64(attestation.keyId);
   if (keyIdBytes?.length !== 32) return failed("keyId is not base64 of 32 bytes");
+  // The key is stored and looked up under its canonical form, standard
+  // base64 with padding (C11), so a client that drops the padding on one
+  // registration still finds the key it attested on another.
+  const keyId = keyIdBytes.toString("base64");
 
   try {
     if (attestation.attestationObject) {
