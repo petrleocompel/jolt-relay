@@ -1,0 +1,104 @@
+---
+title: Jolt Relay
+description: Push relay for Jolt. Self-hosted Jolt servers reach the official app builds through APNs and FCM, without their own Apple or Google credentials and without the relay seeing what is sent.
+template: splash
+editUrl: false
+hero:
+  title: Jolt Relay
+  tagline: Lets a self-hosted Jolt server push to the official Jolt apps through APNs and FCM, without Apple or Google credentials of its own, and without the relay being able to read a single poke.
+  actions:
+    - text: How it works
+      link: /jolt-relay/guides/how-it-works/
+      icon: right-arrow
+    - text: What the relay sees
+      link: /jolt-relay/guides/privacy/
+      variant: secondary
+    - text: GitHub
+      link: https://github.com/petrleocompel/jolt-relay
+      icon: github
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Apple and Google only deliver pushes to an app on behalf of whoever holds the
+credentials for that app: an APNs key from the Apple team that signed it, or a
+Firebase service account from its Firebase project. A self-hosted
+[Jolt Server](https://petrleocompel.github.io/jolt-server/) has neither for the
+official app builds, so on its own it can only reach a phone while the app is
+open.
+
+Jolt Relay closes that gap. It holds the credentials for the official builds
+and forwards pushes for any registered Jolt server. The server encrypts every
+message with a key only it and the app know, so the relay delivers it without
+being able to read it.
+
+## What it does
+
+<CardGrid>
+	<Card title="End-to-end encrypted payloads" icon="padlock">
+		Every message is an AES-256-GCM envelope sealed with a key the app gave its
+		server. The relay checks the envelope's shape and size and passes it on. It
+		never holds the key.
+	</Card>
+	<Card title="APNs and FCM" icon="phone">
+		One protocol for both platforms. iOS gets an alert push and a silent push
+		per message; Android gets one high-priority data message.
+	</Card>
+	<Card title="No accounts" icon="approve-check-circle">
+		Servers identify themselves with an Ed25519 key. Devices register per
+		server and get an opaque `relayToken`. Nobody signs up.
+	</Card>
+	<Card title="Tokens that only work for one server" icon="random">
+		A `relayToken` is bound to the server it was issued for. Another server
+		that gets hold of it receives `unregistered`, the same answer as for a dead
+		token.
+	</Card>
+	<Card title="Counts, not messages" icon="analytics">
+		The relay keeps hourly message counts per server and outcome, and no
+		per-message log. Envelopes are never stored.
+	</Card>
+	<Card title="Fair-use limits and an admin UI" icon="setting">
+		Daily limits per registration and per server, burst smoothing, and an
+		operator dashboard to watch traffic, block abusive servers and adjust
+		limits.
+	</Card>
+</CardGrid>
+
+## Who this site is for
+
+- **People running a Jolt server** who want to know what the relay does with
+  their traffic: start with [How it works](/jolt-relay/guides/how-it-works/),
+  [What the relay sees](/jolt-relay/guides/privacy/) and
+  [Fair use](/jolt-relay/guides/fair-use/).
+- **Operators of a relay**, including people who build their own fork of the
+  apps: see [Deploy](/jolt-relay/operations/deploy/) and
+  [Running a relay for a fork](/jolt-relay/self-hosting/forks/).
+- **Developers** of jolt-server, the apps or the relay itself: see the
+  [API overview](/jolt-relay/reference/api-overview/) and the
+  [protocol summary](/jolt-relay/reference/protocol/).
+
+## Links
+
+<CardGrid>
+	<LinkCard
+		title="Source code"
+		description="petrleocompel/jolt-relay on GitHub"
+		href="https://github.com/petrleocompel/jolt-relay"
+	/>
+	<LinkCard
+		title="Protocol v1"
+		description="The contract between the relay, jolt-server and the apps"
+		href="https://github.com/petrleocompel/jolt-relay/blob/main/spec/protocol-v1.md"
+	/>
+	<LinkCard
+		title="Jolt Server docs"
+		description="The self-hostable backend that sends through the relay"
+		href="https://petrleocompel.github.io/jolt-server/"
+	/>
+	<LinkCard
+		title="License"
+		description="AGPL-3.0-only"
+		href="https://github.com/petrleocompel/jolt-relay/blob/main/LICENSE"
+	/>
+</CardGrid>
