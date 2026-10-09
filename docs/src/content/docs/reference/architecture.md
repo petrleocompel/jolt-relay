@@ -29,7 +29,7 @@ src/
     v1/send.ts           POST /v1/send
     v1/challenge.ts      GET /v1/challenge
     v1/devices.index.ts  POST /v1/devices
-    v1/devices.$relayToken.ts  DELETE /v1/devices/{relayToken}
+    v1/devices.unregister.ts  POST /v1/devices/unregister
     admin.*.tsx          the admin UI
     api/auth/$.tsx       Better Auth's endpoints at /api/auth/*
     healthz.ts           GET /healthz

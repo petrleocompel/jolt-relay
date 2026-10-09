@@ -108,8 +108,9 @@ A jolt-server that sends through the relay gets, per device, a `relayToken`
 and the `payloadKey` the app chose for it. It never sees the raw APNs or FCM
 token, so it cannot push to the device except through the relay, and only
 under its own identity. When the app signs out, it can revoke its
-registration with `DELETE /v1/devices/{relayToken}`, after which the
-`relayToken` stops working.
+registration with `POST /v1/devices/unregister`, after which the
+`relayToken` stops working. The token travels in the request body, not the
+URL, so it never lands in an access log on the way.
 
 ## What the operator of a relay can do
 

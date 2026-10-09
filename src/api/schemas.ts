@@ -107,6 +107,14 @@ export const DeviceRegistrationResponse = z.object({
   relayToken: z.string(),
 });
 
+/**
+ * `POST /v1/devices/unregister` (C5). Any string is accepted: a token that
+ * is malformed, unknown or already revoked gets the same 204 as a live one.
+ */
+export const DeviceUnregistration = z.object({
+  relayToken: z.string().max(256),
+});
+
 export const Envelope = z.object({
   v: z.literal(1),
   kid: z.string(),
@@ -175,6 +183,7 @@ export const components = {
   Attestation,
   DeviceRegistration,
   DeviceRegistrationResponse,
+  DeviceUnregistration,
   Envelope,
   MessageKind,
   SendMessage,

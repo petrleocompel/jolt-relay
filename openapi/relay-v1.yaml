@@ -170,24 +170,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
-  /v1/devices/{relayToken}:
-    delete:
+  /v1/devices/unregister:
+    post:
       tags: [Devices]
-      operationId: revokeDevice
+      operationId: unregisterDevice
       summary: Revoke a registration
       description: |
         Possession of the token is the authorization. Returns `204` even when
-        the token is unknown or already revoked.
-      parameters:
-        - name: relayToken
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: "^rt_[A-Za-z0-9_-]{43}$"
+        the token is unknown, malformed or already revoked, so the answer
+        never says which tokens are live.
+
+        The token travels in the body rather than the path so that it stays
+        out of access logs. This replaces the `DELETE /v1/devices/{relayToken}`
+        of the first draft (protocol C5).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceUnregistration"
       responses:
         "204":
           description: Revoked, or there was nothing to revoke.
+        "400":
+          $ref: "#/components/responses/InvalidJson"
+        "422":
+          $ref: "#/components/responses/InvalidRequest"
 
   /v1/send:
     post:
@@ -477,6 +485,14 @@ components:
           type: string
           pattern: "^rt_[A-Za-z0-9_-]{43}$"
           description: "`rt_` + base64url of 32 random bytes. Shown once."
+
+    DeviceUnregistration:
+      type: object
+      required: [relayToken]
+      properties:
+        relayToken:
+          type: string
+          description: The `rt_…` token to revoke.
 
     Envelope:
       type: object

@@ -161,8 +161,10 @@ check("a malformed envelope is rejected", malformed.body?.results?.[0]?.status =
 const unsigned = await call("POST", "/v1/send", { messages: [] });
 check("sending without a JWT is 401", unsigned.status === 401, unsigned);
 
-const revoked = await call("DELETE", `/v1/devices/${relayToken}`);
-check("DELETE /v1/devices/{relayToken} answers 204", revoked.status === 204, revoked);
+const revoked = await call("POST", "/v1/devices/unregister", { relayToken });
+check("POST /v1/devices/unregister answers 204", revoked.status === 204, revoked);
+const again204 = await call("POST", "/v1/devices/unregister", { relayToken });
+check("unregistering it again still answers 204", again204.status === 204, again204);
 const afterRevoke = await call("POST", "/v1/send", { messages: [message] }, await jwtFor(server));
 check(
   "a revoked registration is unregistered",

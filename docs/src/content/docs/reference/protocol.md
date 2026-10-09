@@ -77,8 +77,11 @@ For both attestation types, the client data is the UTF-8 string
 this challenge, this provider token and this server. See
 [Attestation](/jolt-relay/operations/attestation/).
 
-`DELETE /v1/devices/{relayToken}` revokes a registration. Possession of the
-token is the authorization, and the answer is `204` even for an unknown token.
+`POST /v1/devices/unregister` with `{"relayToken":"rt_…"}` revokes a
+registration. Possession of the token is the authorization, and the answer is
+`204` even for an unknown token. The token is in the body rather than the path
+so it stays out of access logs; the first draft's
+`DELETE /v1/devices/{relayToken}` does not exist (C5).
 
 ## Sending
 

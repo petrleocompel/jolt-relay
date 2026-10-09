@@ -22,7 +22,7 @@ it always matches the running version, and it is served with
 | `POST`   | `/v1/send`                   | jolt-server | Server JWT               | Send up to 100 messages                     |
 | `GET`    | `/v1/challenge`              | app        | none                      | A single-use attestation challenge          |
 | `POST`   | `/v1/devices`                | app        | attestation               | Register a device for one server; returns a `relayToken` |
-| `DELETE` | `/v1/devices/{relayToken}`   | app        | possession of the token   | Revoke a registration; always `204`         |
+| `POST`   | `/v1/devices/unregister`     | app        | possession of the token   | Revoke a registration (token in the body); always `204` |
 | `GET`    | `/healthz`                   | monitoring | none                      | `{"status":"ok","db":"up"}`, or `503` with `{"status":"degraded","db":"down"}` |
 | `GET`    | `/openapi.yaml`              | anyone     | none                      | The OpenAPI document for this build         |
 

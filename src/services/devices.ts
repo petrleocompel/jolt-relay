@@ -121,7 +121,7 @@ export async function registerDevice(body: DeviceRegistrationBody): Promise<{ re
 }
 
 /**
- * `DELETE /v1/devices/{relayToken}`. Possession of the token is the
+ * `POST /v1/devices/unregister`. Possession of the token is the
  * authorization; an unknown or already revoked token is not an error, so
  * the answer never says whether a token existed.
  */

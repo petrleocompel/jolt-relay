@@ -46,7 +46,7 @@ export const attestationResult = pgEnum("attestation_result", [
 /**
  * Why a registration stopped working. `replaced`: the same device registered
  * with the same server again. `deleted`: the app called
- * `DELETE /v1/devices/{relayToken}`. `unregistered`: the provider reported
+ * `POST /v1/devices/unregister`. `unregistered`: the provider reported
  * the token gone.
  */
 export const revokeReason = pgEnum("revoke_reason", ["replaced", "deleted", "unregistered"]);
