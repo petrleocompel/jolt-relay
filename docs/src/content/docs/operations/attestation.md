@@ -1,17 +1,19 @@
 ---
 title: Attestation
-description: How Jolt Relay checks that a device registration comes from a genuine app on a real device, with Apple App Attest and Google Play Integrity, and how to move from log to enforce.
+description: How Jolt Relay checks that an iOS registration comes from a genuine app on a real device with Apple App Attest, why Android has no attestation, and how to move from log to enforce.
 ---
 
 Anyone can call `POST /v1/devices`. Attestation lets the relay tell a
 registration from a genuine copy of the app on a real phone apart from one
 made up by a script, which matters because every registration is something a
-server can push to. iOS registrations carry an Apple App Attest attestation,
-Android registrations a Google Play Integrity token.
+server can push to. iOS registrations carry an Apple App Attest attestation.
+Android registrations carry none; see [Android](#android) below.
 
 ## Modes
 
-`ATTESTATION_MODE` decides what the relay does with the result:
+`ATTESTATION_MODE` decides what the relay does with App Attest on iOS. It
+has no effect on Android registrations, which are never refused for
+attestation in any mode.
 
 | Mode      | Checks | Records the outcome | Refuses a registration                          |
 | --------- | ------ | ------------------- | ----------------------------------------------- |
@@ -24,24 +26,24 @@ to switch the official relay to `enforce` before the public launch.
 
 ## Outcomes
 
-Every device records the outcome of its latest registration:
+Every iOS device records the outcome of its latest registration. Android
+devices record none.
 
 | Outcome      | Meaning                                                                                                    | Refused in `enforce` |
 | ------------ | ---------------------------------------------------------------------------------------------------------- | -------------------- |
 | `verified`   | The attestation checked out.                                                                               | No                   |
-| `failed`     | It was present but wrong: a bad or reused challenge, a signature or certificate that does not verify, a verdict that does not pass. | Yes |
+| `failed`     | It was present but wrong: a bad or reused challenge, or a signature or certificate that does not verify. | Yes |
 | `missing`    | The registration carried no attestation at all.                                                            | Yes                  |
-| `unverified` | The relay could not check it: no Apple team ID configured, no Play Integrity service account, or Google unreachable. | **No**   |
+| `unverified` | The relay could not check it: no Apple team ID is configured.                                           | **No**               |
 | `skipped`    | `ATTESTATION_MODE` is `off`.                                                                               | No                   |
 
 `unverified` is never a reason to refuse a registration, even in `enforce`:
-it says something about the relay's configuration or Google's availability,
-not about the device. With `failed` and `unverified` the relay also records a
+it says something about the relay's configuration, not about the device. With `failed` and `unverified` the relay also records a
 short reason, which never contains the token.
 
 ## Challenges
 
-Both kinds of attestation are bound to a fresh challenge:
+App Attest is bound to a fresh challenge:
 
 1. The app calls `GET /v1/challenge` and gets
    `{"challenge":"…","expiresAt":"…"}`. The challenge is 32 bytes as
@@ -53,7 +55,7 @@ Both kinds of attestation are bound to a fresh challenge:
    ```
 
    where `<challenge>` is the exact base64url string the relay returned,
-   `<token>` is the APNs or FCM token it is registering and `<serverId>`
+   `<token>` is the APNs token it is registering and `<serverId>`
    the server it is registering for. That ties the attestation to this
    challenge, this token and this server; it cannot be replayed for another.
 3. The app sends the attestation with `POST /v1/devices`.
@@ -98,43 +100,47 @@ The relay needs the Apple team ID to check the App ID: `APP_ATTEST_TEAM_ID`,
 or `APNS_TEAM_ID` when that is unset. Without either, App Attest outcomes are
 `unverified`. See [APNs](@BASE@/operations/apns/#app-attest).
 
-## Play Integrity
+## Android
 
-```json
-{ "type": "play-integrity", "challenge": "…", "token": "<integrity token>" }
-```
+Android registrations carry no attestation, and the relay never asks Google
+to verify one, in any `ATTESTATION_MODE` (protocol C22). An Android
+registration that includes an `attestation` is refused as
+`422 invalid_request`.
 
-- The app requests an integrity token with the **request hash** (standard
-  requests) or **nonce** (classic requests) set to `SHA-256(client data)`,
-  encoded as base64url (protocol C11). Standard base64 and hex are accepted as
-  well.
-- The relay has Google decode the token and checks that:
-  - it was requested by the package being registered, with the expected
-    hash, within the last ten minutes;
-  - the app verdict is `PLAY_RECOGNIZED`, for the same package, and, if
-    `PLAY_INTEGRITY_CERT_SHA256` is set, signed with one of those
-    certificates;
-  - the device verdict includes `MEETS_DEVICE_INTEGRITY` or
-    `MEETS_STRONG_INTEGRITY`.
+The reason is distribution. Google's attestation, Play Integrity, vouches for
+apps installed from Google Play. Jolt is also installed from outside it, for
+example from an APK attached to a GitHub release, and Play Integrity would
+fail every one of those installs. Requiring it would lock out exactly the
+people who chose not to use Google's store.
 
-The relay needs a service account with access to the Play Integrity API:
-`PLAY_INTEGRITY_SERVICE_ACCOUNT`, or `FCM_SERVICE_ACCOUNT` when that is unset.
-Without one, or when Google cannot be reached, the outcome is `unverified`.
-See [FCM](@BASE@/operations/fcm/#play-integrity).
+What stands in for it on Android:
+
+- **Per-address limits** on `GET /v1/challenge`, `POST /v1/devices` and
+  `POST /v1/devices/unregister`, which answer `429 rate_limited` with
+  `Retry-After` past the limit (C21). A script cannot mint registrations
+  faster than the limits allow from one address.
+- **Per-message limits** on sending: 500 a day per registration and 20 000
+  per server, plus burst smoothing. A made-up registration is only worth
+  what a server can push to it, and that is capped.
+- **The server decides.** A registration is useless until a jolt-server
+  sends to it, and only the server it was made for can.
+
+See [Fair use](@BASE@/guides/fair-use/).
 
 ## Moving to `enforce`
 
-1. Run in `log` with attestation configured for both platforms, so outcomes
-   are `verified` or `failed` rather than `unverified`.
-2. Watch **Admin → Devices**. It shows how many devices are `verified`,
-   `failed`, `missing` and `unverified` per platform, and the recent failures
-   with their reason and the last characters of the token. See
+1. Run in `log` with `APP_ATTEST_TEAM_ID` (or `APNS_TEAM_ID`) set, so iOS
+   outcomes are `verified` or `failed` rather than `unverified`.
+2. Watch **Admin → Devices**. It shows how many iOS devices are `verified`,
+   `failed`, `missing` and `unverified`, and the recent failures with their
+   reason and the last characters of the token. See
    [Admin UI](@BASE@/operations/admin/#devices).
-3. Look into every failure reason that keeps coming up. A wrong team ID, a
-   missing App Attest capability, or an unconverted certificate digest makes
-   every registration fail, and in `enforce` that would stop all of them.
-4. Make sure the app versions people actually use send an attestation. Under
-   `enforce`, an app that sends none gets `403 attestation_failed`.
+3. Look into every failure reason that keeps coming up. A wrong team ID or a
+   missing App Attest capability makes every registration fail, and in
+   `enforce` that would stop all of them.
+4. Make sure the iOS app versions people actually use send an attestation.
+   Under `enforce`, an iOS app that sends none gets `403 attestation_failed`.
+   Android is unaffected.
 5. Set `ATTESTATION_MODE=enforce` and recreate the containers.
 
 Switching back to `log` takes effect on the next registration. Devices that

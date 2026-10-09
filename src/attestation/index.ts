@@ -4,18 +4,21 @@ import {
   verifyAssertion,
   verifyAttestation,
 } from "#/attestation/app-attest";
-import { evaluateVerdict } from "#/attestation/play-integrity";
 import { fromBase64 } from "#/protocol/encoding";
 import { checkChallenge } from "#/services/challenge";
 import type { AppAttestEnvironment } from "#/attestation/app-attest";
-import type { IntegrityPayload } from "#/attestation/play-integrity";
 import type { DeviceRegistrationBody } from "#/api/schemas";
 import type { AttestationMode } from "#/env";
 
 /**
- * Turns a registration's `attestation` into one recorded outcome, per
- * ATTESTATION_MODE. Whether the registration then goes ahead is
+ * Turns an iOS registration's App Attest `attestation` into one recorded
+ * outcome, per ATTESTATION_MODE. Whether the registration then goes ahead is
  * `refusesRegistration`'s call; this only says what was found.
+ *
+ * Android has no attestation at all (protocol C22): Jolt is also installed
+ * from outside Google Play, so asking Play Integrity would refuse exactly
+ * those users. Android registrations get no outcome, in any mode, and the
+ * per-address and per-message rate limits are their abuse control.
  */
 
 export type AttestationResult = "verified" | "failed" | "missing" | "unverified" | "skipped";
@@ -55,32 +58,32 @@ export interface AttestationDeps {
   store: AttestationStore;
   /** Apple team id. Without it App Attest results are `unverified`. */
   teamId?: string;
-  /** Decodes a Play Integrity token. Null without a service account. */
-  decodeIntegrity: ((packageName: string, token: string) => Promise<IntegrityPayload>) | null;
-  certificateDigests: Array<string>;
   now?: Date;
   /** Test seam for App Attest's root certificate and clock. */
   verifyAttestationObject?: typeof verifyAttestation;
 }
 
-/** In `enforce` mode, what refuses a registration. `unverified` does not: the relay could not check. */
-export function refusesRegistration(mode: AttestationMode, outcome: AttestationOutcome): boolean {
+/**
+ * In `enforce` mode, what refuses a registration. `unverified` does not: the
+ * relay could not check. No outcome (Android) never does.
+ */
+export function refusesRegistration(mode: AttestationMode, outcome: AttestationOutcome | null): boolean {
+  if (!outcome) return false;
   return mode === "enforce" && (outcome.result === "failed" || outcome.result === "missing");
 }
 
+/** The outcome for an iOS registration; null for Android, which is never attested. */
 export async function attestRegistration(
   body: DeviceRegistrationBody,
   deps: AttestationDeps,
-): Promise<AttestationOutcome> {
+): Promise<AttestationOutcome | null> {
+  if (body.platform !== "ios") return null;
   if (deps.mode === "off") return { result: "skipped", type: body.attestation?.type ?? null };
   const attestation = body.attestation;
   if (!attestation) return { result: "missing", type: null };
 
   const type = attestation.type;
   const failed = (detail: string): AttestationOutcome => ({ result: "failed", type, detail });
-
-  const expected = body.platform === "ios" ? "apple-app-attest" : "play-integrity";
-  if (type !== expected) return failed(`${type} is not valid for ${body.platform}`);
 
   const now = deps.now ?? new Date();
   const challenge = checkChallenge(deps.challengeKey, attestation.challenge, now);
@@ -90,26 +93,6 @@ export async function attestRegistration(
   }
 
   const clientData = appAttestClientData(attestation.challenge, body.token, body.serverId);
-
-  if (attestation.type === "play-integrity") {
-    if (!deps.decodeIntegrity) {
-      return { result: "unverified", type, detail: "Play Integrity is not configured" };
-    }
-    let payload: IntegrityPayload;
-    try {
-      payload = await deps.decodeIntegrity(body.appId, attestation.token);
-    } catch (error) {
-      // Google being unreachable says nothing about the device.
-      return { result: "unverified", type, detail: (error as Error).message };
-    }
-    const verdict = evaluateVerdict(payload, {
-      packageName: body.appId,
-      clientData,
-      now,
-      certificateDigests: deps.certificateDigests,
-    });
-    return verdict.ok ? { result: "verified", type } : failed(verdict.reason);
-  }
 
   if (!deps.teamId) {
     return { result: "unverified", type, detail: "APP_ATTEST_TEAM_ID is not configured" };

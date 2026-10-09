@@ -64,8 +64,8 @@ server and the app share a key the relay never receives.
    this registration.
 4. **The app registers its device.** `POST /v1/devices` carries the raw APNs
    or FCM token, the platform, the APNs environment (iOS), the app's bundle ID
-   or package (`appId`), the `serverId` and an App Attest or Play Integrity
-   [attestation](@BASE@/operations/attestation/). The relay checks that
+   or package (`appId`), the `serverId` and, on iOS, an App Attest
+   [attestation](@BASE@/operations/attestation/). Android carries none. The relay checks that
    the app is one it serves, that the server is known and not blocked, and
    that it can deliver through that provider. It stores the device and
    returns a fresh `relayToken` (`rt_…`). It keeps only the SHA-256 of that

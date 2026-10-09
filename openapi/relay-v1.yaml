@@ -104,8 +104,9 @@ paths:
       operationId: getChallenge
       summary: Get an attestation challenge
       description: |
-        A fresh challenge for `POST /v1/devices`. Single-use, valid for five
-        minutes. Opaque to the app: it is base64url of 32 bytes.
+        A fresh challenge for App Attest on `POST /v1/devices`. Single-use,
+        valid for five minutes. Opaque to the app: it is base64url of 32
+        bytes. Android apps do not need one (protocol C22).
       responses:
         "200":
           description: A challenge.
@@ -129,19 +130,24 @@ paths:
         Registering the same provider token for the same server again returns
         a new `relayToken` and revokes the old one.
 
-        Client data is the UTF-8 string
-        `jolt-relay-v1|<challenge>|<token>|<serverId>`, where `<challenge>`
-        is the exact base64url string `GET /v1/challenge` returned. App Attest
-        signs its SHA-256 as the client data hash; App Attest values
-        (`keyId`, `attestationObject`, `assertion`) are standard base64 with
-        padding. Play Integrity's `requestHash` is base64url of the same
-        SHA-256; base64 and hex encodings are accepted too, and so is the
-        digest as a classic `nonce` (protocol C11).
+        iOS registrations may carry App Attest. Client data is the UTF-8
+        string `jolt-relay-v1|<challenge>|<token>|<serverId>`, where
+        `<challenge>` is the exact base64url string `GET /v1/challenge`
+        returned, and App Attest signs its SHA-256 as the client data hash.
+        `keyId`, `attestationObject` and `assertion` are standard base64 with
+        padding (protocol C11).
 
-        `ATTESTATION_MODE` decides what attestation does: `off` skips it,
-        `log` (the default before public launch) checks and records the
-        outcome but never refuses, `enforce` refuses a missing or invalid one
-        with `403 attestation_failed`.
+        `ATTESTATION_MODE` decides what App Attest does: `off` skips it, `log`
+        (the default before public launch) checks and records the outcome but
+        never refuses, `enforce` refuses an iOS registration whose App Attest
+        is missing or invalid with `403 attestation_failed`.
+
+        Android registrations carry no attestation, and the relay never asks
+        Google to verify one, in any mode: Jolt is also installed from
+        outside Google Play. The per-address limits (`429 rate_limited`) and
+        the per-message limits on sending are Android's abuse control
+        (protocol C22). An Android registration with an `attestation` is
+        `422 invalid_request`.
       requestBody:
         required: true
         content:
@@ -161,7 +167,7 @@ paths:
           description: |
             `server_blocked`: the server is blocked.
             `app_not_allowed`: `appId` is not on this relay's allow-list.
-            `attestation_failed`: attestation is enforced and missing or invalid.
+            `attestation_failed`: App Attest is enforced and missing or invalid (iOS only).
           content:
             application/json:
               schema:
@@ -315,13 +321,17 @@ components:
   responses:
     RateLimited:
       description: |
-        `rate_limited`: too many requests from this address. The app-facing
-        endpoints are limited per IP address (per /64 for IPv6); `Retry-After`
-        says how many seconds to wait.
+        `rate_limited`: too many requests from this address. `GET
+        /v1/challenge`, `POST /v1/devices` and `POST /v1/devices/unregister`
+        are limited per client address (per /64 for IPv6). `Retry-After` gives
+        the wait in seconds; apps wait at least that long before trying again
+        and keep their current registration in the meantime (protocol C21).
       headers:
         Retry-After:
+          description: Seconds to wait before trying again.
           schema:
             type: integer
+            minimum: 1
       content:
         application/json:
           schema:
@@ -457,30 +467,6 @@ components:
           type: string
           description: Standard base64 with padding. On later registrations.
 
-    PlayIntegrityAttestation:
-      type: object
-      required: [type, challenge, token]
-      properties:
-        type:
-          type: string
-          const: play-integrity
-        challenge:
-          type: string
-          description: From `GET /v1/challenge`.
-        token:
-          type: string
-          description: The Play Integrity token.
-
-    Attestation:
-      oneOf:
-        - $ref: "#/components/schemas/AppAttestAttestation"
-        - $ref: "#/components/schemas/PlayIntegrityAttestation"
-      discriminator:
-        propertyName: type
-        mapping:
-          apple-app-attest: "#/components/schemas/AppAttestAttestation"
-          play-integrity: "#/components/schemas/PlayIntegrityAttestation"
-
     DeviceRegistration:
       type: object
       required: [platform, provider, token, appId, serverId]
@@ -503,7 +489,8 @@ components:
           type: string
           examples: [srv_kzdvvj2umnduyauf35o36k6kw4]
         attestation:
-          $ref: "#/components/schemas/Attestation"
+          $ref: "#/components/schemas/AppAttestAttestation"
+          description: iOS only. Android registrations carry none (protocol C22).
 
     DeviceRegistrationResponse:
       type: object

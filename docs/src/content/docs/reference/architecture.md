@@ -37,7 +37,7 @@ src/
   api/                   HTTP layer: error shape, body parsing and size caps, Zod schemas
   protocol/              spec primitives: ids.ts (serverId, relayToken), envelope.ts, jwt.ts
   providers/             push providers: types.ts, apns.ts, fcm.ts, console.ts
-  attestation/           App Attest and Play Integrity verification
+  attestation/           App Attest verification (iOS only)
   services/              business logic: send, limits, settings, devices, servers, challenges, stats
   server/                server functions the admin UI calls (createServerFn)
   auth/                  Better Auth configuration and trusted origins
@@ -114,8 +114,9 @@ recorded outcome according to `ATTESTATION_MODE`; see
   small parsers of its own instead of a dependency, and checks the
   certificate chain against the Apple App Attestation Root CA pinned in
   `apple-root.ts`.
-- `play-integrity.ts` asks Google to decode an integrity token and judges the
-  verdict.
+
+Android registrations carry no attestation and never reach this code
+(protocol C22).
 
 Challenges (`src/services/challenge.ts`) are stateless: 32 bytes made of an
 expiry, 12 random bytes and a truncated HMAC, keyed from `BETTER_AUTH_SECRET`.

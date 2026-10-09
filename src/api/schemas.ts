@@ -62,17 +62,6 @@ export const AppAttestAttestation = z.object({
   assertion: z.string().max(4096).optional(),
 });
 
-export const PlayIntegrityAttestation = z.object({
-  type: z.literal("play-integrity"),
-  challenge: z.string().max(128),
-  token: z.string().min(1).max(16_384),
-});
-
-export const Attestation = z.discriminatedUnion("type", [
-  AppAttestAttestation,
-  PlayIntegrityAttestation,
-]);
-
 export const DeviceRegistration = z
   .object({
     platform: Platform,
@@ -82,7 +71,8 @@ export const DeviceRegistration = z
     environment: ApnsEnvironment.optional(),
     appId: z.string().min(1).max(255),
     serverId: z.string(),
-    attestation: Attestation.optional(),
+    /** iOS only. Android registrations carry none (protocol C22). */
+    attestation: AppAttestAttestation.optional(),
   })
   .superRefine((body, ctx) => {
     if (body.provider === "apns" && !body.environment) {
@@ -96,6 +86,13 @@ export const DeviceRegistration = z
         code: "custom",
         path: ["provider"],
         message: `must be ${expected} for ${body.platform}`,
+      });
+    }
+    if (body.platform === "android" && body.attestation) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["attestation"],
+        message: "Android registrations carry no attestation",
       });
     }
     if (body.provider === "apns" && !/^[0-9a-fA-F]{32,200}$/.test(body.token)) {
@@ -179,8 +176,6 @@ export const components = {
   Provider,
   ApnsEnvironment,
   AppAttestAttestation,
-  PlayIntegrityAttestation,
-  Attestation,
   DeviceRegistration,
   DeviceRegistrationResponse,
   DeviceUnregistration,

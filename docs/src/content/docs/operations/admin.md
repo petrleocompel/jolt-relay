@@ -76,8 +76,8 @@ whether one cause dominates before switching
 - **Server registration**: open, or closed to servers the relay has not seen
   before.
 - **Attestation and providers**, read-only: the attestation mode, whether
-  App Attest and Play Integrity can be checked, the allowed app IDs, and
-  which providers are live. These come from environment variables.
+  App Attest can be checked (iOS; Android carries no attestation), the
+  allowed app IDs, and which providers are live. These come from environment variables.
 
 A setting pinned by an environment variable (`LIMIT_PER_REGISTRATION_PER_DAY`,
 `LIMIT_PER_SERVER_PER_DAY`, `SERVER_REGISTRATION_OPEN`) is shown as locked

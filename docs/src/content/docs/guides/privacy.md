@@ -24,8 +24,9 @@ to deliver a push and to keep the service fair. This page lists all of it.
   it never leaves the relay: servers only ever get a `relayToken`;
 - the platform (`ios` or `android`), the APNs environment (`production` or
   `sandbox`) and the `appId` (bundle ID or Android package);
-- the attestation outcome: `verified`, `failed`, `missing`, `unverified` or
-  `skipped`, with a short reason when it is not `verified`. See
+- for iOS, the App Attest outcome: `verified`, `failed`, `missing`,
+  `unverified` or `skipped`, with a short reason when it is not `verified`.
+  Android devices have no attestation, so nothing is recorded for them. See
   [Attestation](@BASE@/operations/attestation/);
 - which servers it registered with, as one registration per server.
 
@@ -62,6 +63,10 @@ logs either.
   device belongs to, or link a device to a handle.
 - **The friend graph.** The relay sees that a server sends to a registration.
   It does not see who on that server sent it.
+- **Anything from Google about an Android phone.** The relay never asks
+  Google to vouch for an Android device: there is no Play Integrity check, so
+  Google learns nothing from the relay about who registers, and Jolt works
+  the same whether it was installed from Google Play or from an APK.
 
 The iOS alert push carries only a localized fallback text
 (`PUSH_FALLBACK_TITLE`, `PUSH_FALLBACK_POKE_BODY` or `PUSH_FALLBACK_TEST_BODY`)
@@ -129,3 +134,17 @@ see the counts per server and per outcome, device aggregates by platform,
 environment and attestation outcome, and recent attestation failures by token
 suffix. The operator can block a server and change its limits. The operator
 cannot read messages: the relay has nothing to read them with.
+
+## Why Android has no attestation
+
+On iOS, App Attest lets the relay check that a registration comes from the
+real app on a real iPhone. Android's counterpart, Play Integrity, only
+vouches for apps installed through Google Play, and Jolt is also distributed
+outside it, for example as an APK on a GitHub release. Requiring it would
+shut those people out and would make Google a party to every registration,
+so Android registrations carry no attestation at all (protocol C22).
+
+Abuse is held back by limits instead: per-address limits on the endpoints
+apps call without credentials, which answer `429 rate_limited` with
+`Retry-After`, and the daily and burst limits on what a server can send to a
+registration. See [Fair use](@BASE@/guides/fair-use/).

@@ -50,7 +50,7 @@ parameters, and the tests pass in fakes.
 | Limits               | Token buckets, daily quotas, per-server overrides                                                 |
 | Send flow            | Per-message ordering of checks, another server's token answering `unregistered`, retiring dead devices, the stats rows, with fake providers |
 | App Attest           | Attestation and assertion verification against a synthetic certificate chain, since a real one needs a real device; the pinned Apple root; the CBOR and DER parsing |
-| Attestation          | Challenges (forged, expired, reused), the `off`/`log`/`enforce` modes and outcomes, and the Play Integrity verdict rules |
+| Attestation          | Challenges (forged, expired, reused), the `off`/`log`/`enforce` modes and outcomes, and that Android registrations are never attested or refused for it |
 
 ### The vectors
 

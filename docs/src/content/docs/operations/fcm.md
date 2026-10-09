@@ -1,6 +1,6 @@
 ---
 title: FCM
-description: Connect Jolt Relay to Firebase Cloud Messaging for Android delivery, and to the Play Integrity API for Android attestation.
+description: Connect Jolt Relay to Firebase Cloud Messaging for Android delivery.
 ---
 
 The relay delivers to Android devices through the Firebase Cloud Messaging
@@ -78,39 +78,9 @@ docker compose up -d
 `SENDER_ID_MISMATCH` means the token belongs to a different Firebase project,
 which usually means a build from another project registered with this relay.
 
-## Play Integrity
+## No attestation on Android
 
-The relay can check that an Android registration comes from a genuine,
-Play-recognized copy of your app on a device that passes integrity checks,
-using the Play Integrity API.
-
-1. In the [Play Console](https://play.google.com/console/), open the app's
-   **App integrity** page and link a Google Cloud project to the Play
-   Integrity API. The Firebase project's Cloud project is a natural choice.
-2. In that Cloud project, enable the **Google Play Integrity API**.
-3. Give the relay a service account in that project. By default it uses
-   `FCM_SERVICE_ACCOUNT`; set `PLAY_INTEGRITY_SERVICE_ACCOUNT` (JSON or
-   base64) to use a separate one.
-4. Optionally pin the app signing certificate. In the Play Console under
-   **App integrity → App signing**, copy the SHA-256 fingerprint of the app
-   signing key. The relay compares it, as text, with the digests in the
-   integrity verdict, which Google reports as URL-safe base64 rather than the
-   colon-separated hex the Play Console shows. Convert it first:
-
-   ```bash
-   echo 'AB:CD:…:EF' | tr -d ':' | xxd -r -p | base64 | tr '+/' '-_' | tr -d '='
-   ```
-
-   ```dotenv
-   PLAY_INTEGRITY_CERT_SHA256=<digest>[,<digest>…]
-   ```
-
-   Empty accepts any build that Play recognizes. If every Android
-   registration fails with "app is signed with an unexpected certificate",
-   in **Admin → Devices**, check this conversion first.
-
-The relay sends the integrity token to Google's `decodeIntegrityToken`
-endpoint and checks the verdict; see
-[Attestation](@BASE@/operations/attestation/#play-integrity). Without a
-service account, or while Google is unreachable, the outcome is
-`unverified`, and the registration is never refused for it.
+Android registrations carry no attestation, so FCM is the only Google
+service the relay talks to. Play Integrity would refuse every copy of Jolt
+installed from outside Google Play; per-address and per-message rate limits
+take its place. See [Attestation](@BASE@/operations/attestation/#android).

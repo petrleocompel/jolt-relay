@@ -36,7 +36,9 @@ function AdminDevices() {
           <CardDescription>
             Counts only: the relay does not list devices. "Registered" devices have at least one
             live registration; "retired" ones were reported gone by their provider and are deleted
-            after a week. Attestation mode: <Badge variant="outline">{data.attestationMode}</Badge>
+            after a week. App Attest applies to iOS only: Android registrations carry no
+            attestation, so their column is empty. Attestation mode:{" "}
+            <Badge variant="outline">{data.attestationMode}</Badge>
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -68,9 +70,13 @@ function AdminDevices() {
                   <TableCell>{group.provider}</TableCell>
                   <TableCell>{group.environment ?? "—"}</TableCell>
                   <TableCell>
-                    <Badge variant={group.attestation === "failed" ? "destructive" : "outline"}>
-                      {group.attestation}
-                    </Badge>
+                    {group.attestation ? (
+                      <Badge variant={group.attestation === "failed" ? "destructive" : "outline"}>
+                        {group.attestation}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(group.withRegistrations)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCount(group.retired)}</TableCell>
@@ -94,7 +100,7 @@ function AdminDevices() {
         <CardHeader>
           <CardTitle>Recent attestation failures</CardTitle>
           <CardDescription>
-            The latest 50 devices whose last registration failed attestation. Worth watching
+            The latest 50 iOS devices whose last registration failed App Attest. Worth watching
             before switching <code>ATTESTATION_MODE</code> to <code>enforce</code>: every row here
             would then have been refused. Tokens are shown by their last characters only.
           </CardDescription>

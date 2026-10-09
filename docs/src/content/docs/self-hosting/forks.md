@@ -33,9 +33,9 @@ differ.
    your bundle ID, with the Push Notifications and App Attest capabilities.
    Create an APNs key for your team. See [APNs](@BASE@/operations/apns/).
 2. **Firebase**, if you ship Android. Create a Firebase project, add your
-   Android package, and create a service account key with FCM access. For
-   attestation, link the project to Play Integrity in the Play Console. See
-   [FCM](@BASE@/operations/fcm/).
+   Android package, and create a service account key with FCM access. See
+   [FCM](@BASE@/operations/fcm/). Android needs nothing for attestation:
+   it has none.
 3. **Configure the relay** with your values:
 
    ```dotenv

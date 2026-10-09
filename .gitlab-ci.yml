@@ -107,8 +107,7 @@ container:
 # Optional:
 #   FCM_SERVICE_ACCOUNT  Firebase service account JSON or base64; without it
 #                        Android registrations get provider_unavailable
-#   APP_ATTEST_TEAM_ID, PLAY_INTEGRITY_SERVICE_ACCOUNT, ATTESTATION_MODE,
-#   ALLOWED_APP_IDS      see .env.example
+#   APP_ATTEST_TEAM_ID, ATTESTATION_MODE, ALLOWED_APP_IDS   see .env.example
 deploy to test:
   stage: deploy
   image: docker:27-cli

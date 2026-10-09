@@ -3,7 +3,7 @@ import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "#/db";
 import { adminAuditLog, device, registration, sendStatsHourly, server } from "#/db/schema";
-import { appAttestTeamId, env, playIntegrityServiceAccount } from "#/env";
+import { appAttestTeamId, env } from "#/env";
 import { tokenSuffix } from "#/protocol/ids";
 import { providers } from "#/providers";
 import { audit } from "#/services/audit";
@@ -318,7 +318,6 @@ export const fetchSettings = createServerFn({ method: "GET" }).handler(async () 
     attestationMode: env.ATTESTATION_MODE,
     allowedAppIds: env.ALLOWED_APP_IDS,
     appAttestConfigured: Boolean(appAttestTeamId),
-    playIntegrityConfigured: Boolean(playIntegrityServiceAccount),
     providerState: { apns: providerState("apns"), fcm: providerState("fcm") },
   };
 });

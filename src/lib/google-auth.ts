@@ -3,9 +3,9 @@ import { z } from "zod";
 
 /**
  * OAuth2 access tokens for a Google service account, by the JWT-bearer grant
- * (RFC 7523) — what FCM HTTP v1 and the Play Integrity API both take. Done by
- * hand rather than with google-auth-library: it is one signed JWT and one
- * POST, and the relay has no other use for that dependency tree.
+ * (RFC 7523), which is what FCM HTTP v1 takes. Done by hand rather than with
+ * google-auth-library: it is one signed JWT and one POST, and the relay has
+ * no other use for that dependency tree.
  */
 
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";

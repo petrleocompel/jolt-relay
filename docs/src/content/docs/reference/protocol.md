@@ -66,7 +66,7 @@ always sent. Registering again is idempotent and updates those fields.
    | `environment` | `production` or `sandbox`; required for `apns`, ignored for `fcm`     |
    | `appId`       | the bundle ID or Android package; must be on the relay's allow-list   |
    | `serverId`    | the server this registration is for                                   |
-   | `attestation` | App Attest on iOS, Play Integrity on Android                          |
+   | `attestation` | App Attest, iOS only; Android registrations carry none (C22)          |
 
 3. The relay answers `201 {"relayToken":"rt_…"}`. Registering the same
    provider token with the same server again returns a new `relayToken` and
@@ -232,7 +232,7 @@ In short:
 | C8 | Every new `relayToken` comes with a new `payloadKey`; the app keeps the previous key for 24 hours. |
 | C9 | With a relay registration, the app drops pokes and tests without `enc`; decrypted content always wins over the relay's fallback text. |
 | C10 | On FCM, an undecryptable message gets a generic notification and fires nothing. |
-| C11 | App Attest values are standard base64 with padding; the challenge goes into the client data verbatim; Play Integrity's `requestHash` is base64url of SHA-256(client data). |
+| C11 | App Attest values are standard base64 with padding, and the challenge goes into the client data verbatim. (Its Play Integrity part is superseded by C22.) |
 | C12 | jolt-server lists a relay registration by the last 8 characters of its `relayToken`. |
 | C13 | `serverId` is required inside relay envelopes. |
 | C14 | `ios` goes only with `apns`, `android` only with `fcm`. |

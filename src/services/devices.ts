@@ -3,9 +3,7 @@ import { db } from "#/db";
 import { device, registration, server } from "#/db/schema";
 import { RelayError } from "#/api/http";
 import { attestRegistration, refusesRegistration } from "#/attestation";
-import { PlayIntegrityClient } from "#/attestation/play-integrity";
-import { appAttestTeamId, env, playIntegrityServiceAccount } from "#/env";
-import { parseServiceAccount } from "#/lib/google-auth";
+import { appAttestTeamId, env } from "#/env";
 import { generateRelayToken, hashRelayToken, RELAY_TOKEN_PATTERN } from "#/protocol/ids";
 import { providers } from "#/providers";
 import { postgresAttestationStore } from "#/services/attestation-store";
@@ -17,24 +15,11 @@ let attestationDeps: Omit<AttestationDeps, "now"> | null = null;
 
 function attestation(): Omit<AttestationDeps, "now"> {
   if (attestationDeps) return attestationDeps;
-  const integrity = playIntegrityServiceAccount
-    ? new PlayIntegrityClient(
-        parseServiceAccount(
-          playIntegrityServiceAccount,
-          env.PLAY_INTEGRITY_SERVICE_ACCOUNT ? "PLAY_INTEGRITY_SERVICE_ACCOUNT" : "FCM_SERVICE_ACCOUNT",
-        ),
-      )
-    : null;
   attestationDeps = {
     mode: env.ATTESTATION_MODE,
     challengeKey: challengeKey(env.BETTER_AUTH_SECRET),
     store: postgresAttestationStore,
     teamId: appAttestTeamId,
-    decodeIntegrity: integrity ? (pkg, token) => integrity.decode(pkg, token) : null,
-    certificateDigests: (env.PLAY_INTEGRITY_CERT_SHA256 ?? "")
-      .split(",")
-      .map((digest) => digest.trim())
-      .filter(Boolean),
   };
   return attestationDeps;
 }
@@ -68,11 +53,11 @@ export async function registerDevice(body: DeviceRegistrationBody): Promise<{ re
   }
 
   const outcome = await attestRegistration(body, attestation());
-  if (outcome.result === "failed") {
+  if (outcome?.result === "failed") {
     console.warn(`[attest] ${body.platform} ${outcome.type}: ${outcome.detail} (${env.ATTESTATION_MODE})`);
   }
   if (refusesRegistration(env.ATTESTATION_MODE, outcome)) {
-    throw new RelayError(403, "attestation_failed", outcome.detail ?? `Attestation ${outcome.result}.`);
+    throw new RelayError(403, "attestation_failed", outcome?.detail ?? `Attestation ${outcome?.result}.`);
   }
 
   const environment = body.provider === "apns" ? (body.environment ?? null) : null;
@@ -82,11 +67,12 @@ export async function registerDevice(body: DeviceRegistrationBody): Promise<{ re
     platform: body.platform,
     environment,
     appId: body.appId,
-    attestationType: outcome.type,
-    attestationResult: outcome.result,
-    attestationDetail: outcome.detail ?? null,
-    attestedAt: outcome.result === "skipped" || outcome.result === "missing" ? null : now,
-    appAttestKeyId: outcome.appAttestKeyId ?? null,
+    // All null for Android, which carries no attestation (protocol C22).
+    attestationType: outcome?.type ?? null,
+    attestationResult: outcome?.result ?? null,
+    attestationDetail: outcome?.detail ?? null,
+    attestedAt: outcome && outcome.result !== "skipped" && outcome.result !== "missing" ? now : null,
+    appAttestKeyId: outcome?.appAttestKeyId ?? null,
     lastRegisteredAt: now,
     // An app that registers its token again has a working token, whatever
     // the provider said about it before.

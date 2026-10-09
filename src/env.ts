@@ -74,9 +74,10 @@ const envSchema = z.object({
     ),
 
   /**
-   * How device attestation is treated: `off` skips it, `log` checks and
-   * records the outcome but never refuses a registration, `enforce` refuses
-   * a missing or invalid one with 403 `attestation_failed`.
+   * How iOS App Attest is treated: `off` skips it, `log` checks and records
+   * the outcome but never refuses a registration, `enforce` refuses a
+   * missing or invalid one with 403 `attestation_failed`. Android carries no
+   * attestation and is never refused for it (protocol C22).
    */
   ATTESTATION_MODE: AttestationMode.default("log"),
   /** Apple team the app is signed by, for App Attest. Defaults to APNS_TEAM_ID. */
@@ -92,11 +93,6 @@ const envSchema = z.object({
   FCM_SERVICE_ACCOUNT: optionalString,
   /** Overrides the project id read from the service account. */
   FCM_PROJECT_ID: optionalString,
-
-  /** Service account JSON (raw or base64) for Play Integrity. Defaults to FCM's. */
-  PLAY_INTEGRITY_SERVICE_ACCOUNT: optionalString,
-  /** Allowed SHA-256 digests of the app signing certificate, comma-separated. */
-  PLAY_INTEGRITY_CERT_SHA256: optionalString,
 
   /**
    * Daily limits. Unset: an admin sets them at /admin/settings (defaults
@@ -148,6 +144,3 @@ export const hasApnsCredentials =
 /** The team App Attest checks against, if any is configured. */
 export const appAttestTeamId = env.APP_ATTEST_TEAM_ID ?? env.APNS_TEAM_ID;
 
-/** The service account Play Integrity uses, if any. */
-export const playIntegrityServiceAccount =
-  env.PLAY_INTEGRITY_SERVICE_ACCOUNT ?? env.FCM_SERVICE_ACCOUNT;

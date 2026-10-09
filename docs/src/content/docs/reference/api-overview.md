@@ -97,7 +97,7 @@ Branch on `error`. The `message` is for logs and may change between releases.
 | `server_blocked`       | `403`  | The relay operator blocked this server. Also returned to a device registering for it.      |
 | `registration_closed`  | `403`  | `POST /v1/servers` from a server the relay has never seen, while registration is closed.   |
 | `app_not_allowed`      | `403`  | `POST /v1/devices` for an `appId` that is not on the relay's allow-list.                   |
-| `attestation_failed`   | `403`  | `POST /v1/devices` with a missing or invalid attestation, only when attestation is enforced. |
+| `attestation_failed`   | `403`  | iOS `POST /v1/devices` with a missing or invalid App Attest, only when attestation is enforced. Never for Android. |
 | `unknown_server`       | `404`  | The `serverId` is not registered. A server should call `POST /v1/servers` again.           |
 | `too_many_messages`    | `413`  | More than 100 messages in one `POST /v1/send`.                                             |
 | `payload_too_large`    | `413`  | The request body is over the size limit (1 MiB for `/v1/send`, 64 KiB elsewhere).          |

@@ -21,9 +21,9 @@ const SOURCE_LABEL = {
 } as const;
 
 const MODE_EXPLANATION = {
-  off: "Attestation is not checked at all.",
-  log: "Attestation is checked and the outcome recorded per device, but no registration is ever refused.",
-  enforce: "A missing or invalid attestation is refused with 403 attestation_failed.",
+  off: "App Attest is not checked at all.",
+  log: "App Attest is checked and the outcome recorded per iOS device, but no registration is ever refused.",
+  enforce: "An iOS registration with a missing or invalid App Attest is refused with 403 attestation_failed.",
 } as const;
 
 function AdminSettings() {
@@ -48,8 +48,7 @@ function AdminSettings() {
           </p>
           <p>
             App Attest: {data.appAttestConfigured ? "team id configured" : "no team id — results are unverified"}.
-            Play Integrity:{" "}
-            {data.playIntegrityConfigured ? "service account configured" : "not configured — results are unverified"}.
+            Android registrations carry no attestation; rate limits are their abuse control.
           </p>
           <p>
             APNs: {data.providerState.apns}. FCM: {data.providerState.fcm}.

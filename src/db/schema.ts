@@ -31,9 +31,10 @@ export const devicePlatform = pgEnum("device_platform", ["ios", "android"]);
 export const apnsEnvironment = pgEnum("apns_environment", ["production", "sandbox"]);
 
 /**
- * What the relay concluded about a device's attestation at its latest
- * registration. `unverified` means it could not check (no credentials or
- * team configured); `skipped` means ATTESTATION_MODE was `off`.
+ * What the relay concluded about an iOS device's App Attest at its latest
+ * registration. `unverified` means it could not check (no team configured);
+ * `skipped` means ATTESTATION_MODE was `off`. Android devices have no
+ * attestation at all (protocol C22), so their column is null.
  */
 export const attestationResult = pgEnum("attestation_result", [
   "verified",
@@ -187,7 +188,8 @@ export const device = pgTable(
     environment: apnsEnvironment("environment"),
     appId: text("app_id").notNull(),
     attestationType: text("attestation_type"),
-    attestationResult: attestationResult("attestation_result").notNull(),
+    /** Null for Android, which is never attested. */
+    attestationResult: attestationResult("attestation_result"),
     /** Why attestation failed or could not be checked. Never contains the token. */
     attestationDetail: text("attestation_detail"),
     attestedAt: timestamp("attested_at", { withTimezone: true }),

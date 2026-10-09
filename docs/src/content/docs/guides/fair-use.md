@@ -81,12 +81,18 @@ The endpoints apps call without credentials are limited per client address
 | `POST /v1/devices` and `POST /v1/devices/unregister`, together | 30 | 1 every 2 seconds |
 
 Past them the relay answers `429 rate_limited` with a `Retry-After` header,
-and the app should wait that long. An app registers a handful of times a day
+and the app waits at least that long and keeps its current registration in
+the meantime (protocol C21). An app registers a handful of times a day
 at most, and many phones can share one carrier address, so these only ever
 stop floods. Operators can change them; see
 [Configuration](@BASE@/operations/configuration/#per-address-limits).
 They do not apply to `/v1/send`, which servers authenticate for and which
 has its own limits above.
+
+For Android these limits are the main protection against made-up
+registrations: Android carries no attestation, because Jolt is also installed
+from outside Google Play (protocol C22; see
+[Attestation](@BASE@/operations/attestation/#android)).
 
 ## Request limits
 

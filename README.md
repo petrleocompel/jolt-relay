@@ -73,7 +73,7 @@ cover every variable, APNs and FCM credentials, attestation and backups.
 | `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_KEY_P8` | none | APNs token auth. In production, iOS registrations are refused until all three are set |
 | `FCM_SERVICE_ACCOUNT` | none | Firebase service account (JSON or base64). Optional; Android is refused without it |
 | `ALLOWED_APP_IDS` | `cz.peelco.jolt` | Bundle IDs and packages devices may register for |
-| `ATTESTATION_MODE` | `log` | `off`, `log` (check and record, never refuse) or `enforce` |
+| `ATTESTATION_MODE` | `log` | iOS App Attest: `off`, `log` (check and record, never refuse) or `enforce`. Android has none |
 | `LIMIT_PER_REGISTRATION_PER_DAY`, `LIMIT_PER_SERVER_PER_DAY` | unset (500, 20 000) | Pin the daily limits; unset lets an admin change them |
 | `RELAY_VERSION` | `latest` | Image tag to run |
 
@@ -111,7 +111,7 @@ openapi/relay-v1.yaml  canonical HTTP contract
 src/routes/v1/         the API: servers, challenge, devices, send
 src/protocol/          server ids, relay tokens, envelope checks, server JWTs
 src/providers/         PushProvider, APNs, FCM and the console stand-in
-src/attestation/       App Attest and Play Integrity
+src/attestation/       App Attest (iOS; Android carries no attestation)
 src/services/          sending, limits, registration, settings, stats
 src/routes/admin.*     the admin UI
 src/db/                Drizzle schema; migrations live in drizzle/

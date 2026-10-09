@@ -23,8 +23,8 @@ Also keep a copy, somewhere private, of what is not in the database:
 - `.env`, with `BETTER_AUTH_SECRET` and every other setting;
 - the APNs `.p8` key (or the `APNS_KEY_P8` value). Apple lets you download a
   key only once; if it is lost, create a new one and revoke the old;
-- the Firebase and Play Integrity service account keys. These can be
-  re-issued in the Google Cloud console.
+- the Firebase service account key. It can be re-issued in the Google Cloud
+  console.
 
 ## What matters
 

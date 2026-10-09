@@ -63,8 +63,6 @@ services:
       APNS_KEY_P8: ${APNS_KEY_P8:-}
       FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
-      PLAY_INTEGRITY_SERVICE_ACCOUNT: ${PLAY_INTEGRITY_SERVICE_ACCOUNT:-}
-      PLAY_INTEGRITY_CERT_SHA256: ${PLAY_INTEGRITY_CERT_SHA256:-}
       # Empty means unset: an admin decides at /admin/settings. A value pins
       # it, and the admin page shows it locked.
       LIMIT_PER_REGISTRATION_PER_DAY: ${LIMIT_PER_REGISTRATION_PER_DAY:-}

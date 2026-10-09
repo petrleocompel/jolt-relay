@@ -8,6 +8,13 @@
       "when": 1791534070280,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791551317305,
+      "tag": "0001_android_without_attestation",
+      "breakpoints": true
     }
   ]
 }

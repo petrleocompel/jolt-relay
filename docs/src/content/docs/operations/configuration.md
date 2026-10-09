@@ -36,8 +36,6 @@ setting it at all.
 | [`FCM_PROJECT_ID`](#fcm_project_id)                                              | No                   | from the service account |
 | [`ATTESTATION_MODE`](#attestation_mode)                                          | No                   | `log`                   |
 | [`APP_ATTEST_TEAM_ID`](#app_attest_team_id)                                      | No                   | `APNS_TEAM_ID`          |
-| [`PLAY_INTEGRITY_SERVICE_ACCOUNT`](#play_integrity_service_account)              | No                   | `FCM_SERVICE_ACCOUNT`   |
-| [`PLAY_INTEGRITY_CERT_SHA256`](#play_integrity_cert_sha256)                      | No                   | empty (any)             |
 | [`LIMIT_PER_REGISTRATION_PER_DAY`](#limit_per_registration_per_day-limit_per_server_per_day) | No       | admin setting, `500`    |
 | [`LIMIT_PER_SERVER_PER_DAY`](#limit_per_registration_per_day-limit_per_server_per_day) | No             | admin setting, `20000`  |
 | [`SERVER_REGISTRATION_OPEN`](#server_registration_open)                          | No                   | admin setting, open     |
@@ -219,29 +217,19 @@ See [Attestation](@BASE@/operations/attestation/) for what these change.
 
 ### `ATTESTATION_MODE`
 
-`off`, `log` or `enforce`. Default `log`.
+`off`, `log` or `enforce`. Default `log`. It applies to iOS App Attest only:
+Android registrations carry no attestation and are never refused for it.
 
-- `off`: attestation is not checked. Devices are recorded as `skipped`.
-- `log`: attestation is checked and the outcome recorded per device, but a
+- `off`: App Attest is not checked. iOS devices are recorded as `skipped`.
+- `log`: App Attest is checked and the outcome recorded per device, but a
   registration is never refused.
-- `enforce`: a missing or failed attestation gets `403 attestation_failed`.
+- `enforce`: an iOS registration with a missing or failed App Attest gets
+  `403 attestation_failed`.
 
 ### `APP_ATTEST_TEAM_ID`
 
 The Apple team the iOS app is signed by, for App Attest. Defaults to
 `APNS_TEAM_ID`. Without either, App Attest outcomes are `unverified`.
-
-### `PLAY_INTEGRITY_SERVICE_ACCOUNT`
-
-A service account with access to the Play Integrity API, as JSON or base64.
-Defaults to `FCM_SERVICE_ACCOUNT`. Without either, Play Integrity outcomes are
-`unverified`.
-
-### `PLAY_INTEGRITY_CERT_SHA256`
-
-SHA-256 digests of the Android app's signing certificate, comma-separated, in
-the form Play reports them. When set, an integrity verdict for an app signed
-with any other certificate fails. Empty accepts any build Play recognizes.
 
 ## Limits
 
