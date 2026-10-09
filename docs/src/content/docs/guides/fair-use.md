@@ -25,7 +25,7 @@ above what people poking their friends ever send.
   not count.
 - The relay operator can change both limits for everyone, or override them
   for one server, for example a large community instance. See
-  [Admin UI](/jolt-relay/operations/admin/#servers).
+  [Admin UI](@BASE@/operations/admin/#servers).
 
 `POST /v1/servers` returns the limits that apply to the calling server, so a
 server can read its own:
@@ -57,7 +57,7 @@ The buckets only smooth spikes, such as a script that would burn a day's
 quota in one second. They are per process and reset when the relay restarts,
 so they are not a precise guarantee. The operator can change the capacities
 and refill rates; see
-[Configuration](/jolt-relay/operations/configuration/#burst-smoothing).
+[Configuration](@BASE@/operations/configuration/#burst-smoothing).
 
 ## `rate_limited`
 
@@ -84,7 +84,7 @@ Past them the relay answers `429 rate_limited` with a `Retry-After` header,
 and the app should wait that long. An app registers a handful of times a day
 at most, and many phones can share one carrier address, so these only ever
 stop floods. Operators can change them; see
-[Configuration](/jolt-relay/operations/configuration/#per-address-limits).
+[Configuration](@BASE@/operations/configuration/#per-address-limits).
 They do not apply to `/v1/send`, which servers authenticate for and which
 has its own limits above.
 
@@ -119,7 +119,7 @@ The operator of the official relay blocks servers that:
 
 Hitting a limit by accident does not get a server blocked. If your server was
 blocked and you think it was a mistake, open an issue on
-[GitHub](https://github.com/petrleocompel/jolt-relay/issues).
+[GitHub](@REPO_URL@/issues).
 
 A relay can also be closed to new servers. A server the relay has never seen
 then gets `403 registration_closed` from `POST /v1/servers`. Servers that are

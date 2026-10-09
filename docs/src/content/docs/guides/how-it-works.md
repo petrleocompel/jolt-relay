@@ -51,7 +51,7 @@ server and the app share a key the relay never receives.
    derives the `serverId` (`srv_…`) from the public key and stores the key.
    Registration is automatic: there is no sign-up, unless the operator has
    closed registration for new servers. The response carries the server's
-   effective [daily limits](/jolt-relay/guides/fair-use/). Re-registering is
+   effective [daily limits](@BASE@/guides/fair-use/). Re-registering is
    idempotent and updates the server's version and, if the server opted in,
    its name and public URL.
 2. **The app learns where to register.** After signing in, the app asks its
@@ -65,7 +65,7 @@ server and the app share a key the relay never receives.
 4. **The app registers its device.** `POST /v1/devices` carries the raw APNs
    or FCM token, the platform, the APNs environment (iOS), the app's bundle ID
    or package (`appId`), the `serverId` and an App Attest or Play Integrity
-   [attestation](/jolt-relay/operations/attestation/). The relay checks that
+   [attestation](@BASE@/operations/attestation/). The relay checks that
    the app is one it serves, that the server is known and not blocked, and
    that it can deliver through that provider. It stores the device and
    returns a fresh `relayToken` (`rt_…`). It keeps only the SHA-256 of that
@@ -80,7 +80,7 @@ server and the app share a key the relay never receives.
    builds the same JSON it would put in a direct push and seals it in an
    envelope with AES-256-GCM under that device's `payloadKey`. The
    additional authenticated data binds the ciphertext to the `serverId` and
-   the message kind. See [Protocol](/jolt-relay/reference/protocol/#the-envelope).
+   the message kind. See [Protocol](@BASE@/reference/protocol/#the-envelope).
 7. **The server sends.** `POST /v1/send` carries up to 100 messages, each with
    a `relayToken`, the kind (`poke` or `test`), the envelope, and optionally a
    TTL and a collapse ID.
@@ -139,5 +139,5 @@ disabled on the server for good: if the app later posts the same
 registers with the relay again, with a fresh `payloadKey` (protocol C6, C8).
 When an app replaces a registration for any reason, it removes the old one
 on both sides, or the phone would get every poke twice (C7).
-The [API overview](/jolt-relay/reference/api-overview/) lists every status and
+The [API overview](@BASE@/reference/api-overview/) lists every status and
 error code.

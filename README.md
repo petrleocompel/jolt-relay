@@ -4,9 +4,9 @@
 through APNs and FCM, without Apple or Google credentials of their own, and
 without the relay being able to read what they send.**
 
-[![CI](https://github.com/petrleocompel/jolt-relay/actions/workflows/ci.yml/badge.svg)](https://github.com/petrleocompel/jolt-relay/actions/workflows/ci.yml)
+[![CI][ci-badge]][ci]
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-00E676)](LICENSE)
-[![Docs](https://img.shields.io/badge/docs-petrleocompel.github.io%2Fjolt--relay-00E676)](https://petrleocompel.github.io/jolt-relay/)
+[![Docs][docs-badge]][docs]
 
 Push notifications to an iOS app can only be sent with the app publisher's
 APNs key, so a self-hosted [jolt-server](https://github.com/petrleocompel/jolt-server)
@@ -38,7 +38,7 @@ behalf, the way Home Assistant's push relay does for its companion apps.
   server and hour. There is no per-message log. A leaked `relayToken` is
   useless to any server but the one it was issued for.
 
-The [privacy page](https://petrleocompel.github.io/jolt-relay/guides/privacy/)
+The [privacy page][docs-privacy]
 goes through it in detail.
 
 ## Fair use
@@ -46,26 +46,26 @@ goes through it in detail.
 500 messages per registration and 20 000 per server per UTC day, plus burst
 smoothing. Servers learn their limits when they register; an operator can
 change them globally or per server, and can block a server. See
-[fair use](https://petrleocompel.github.io/jolt-relay/guides/fair-use/).
+[fair use][docs-fair-use].
 
 ## Running a relay
 
 You only need your own relay if you build your own app (a fork with its own
 bundle ID and APNs key): the official apps only talk to the relays built into
-them. See [forks](https://petrleocompel.github.io/jolt-relay/self-hosting/forks/).
+them. See [forks][docs-forks].
+
+Put [`compose.yaml`][raw-compose] and [`.env.example`][raw-env-example], saved
+as `.env`, into an empty directory, set `APP_HOST`, `BETTER_AUTH_SECRET`,
+`POSTGRES_PASSWORD` and the `APNS_*` values in `.env`, and start it:
 
 ```bash
-mkdir jolt-relay && cd jolt-relay
-curl -fsSLO https://raw.githubusercontent.com/petrleocompel/jolt-relay/main/compose.yaml
-curl -fsSL -o .env https://raw.githubusercontent.com/petrleocompel/jolt-relay/main/.env.example
-# set APP_HOST, BETTER_AUTH_SECRET, POSTGRES_PASSWORD and the APNS_* values in .env
 docker compose up -d
 docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='at-least-12-chars' app pnpm db:seed-admin
 curl https://relay.example/healthz
 ```
 
-The admin UI is at `/admin`. [Deploy](https://petrleocompel.github.io/jolt-relay/operations/deploy/)
-and [configuration](https://petrleocompel.github.io/jolt-relay/operations/configuration/)
+The admin UI is at `/admin`. [Deploy][docs-deploy]
+and [configuration][docs-configuration]
 cover every variable, APNs and FCM credentials, attestation and backups.
 
 | Variable | Default | Purpose |
@@ -137,3 +137,21 @@ modified version as a network service, you have to offer its source to its
 users. The license covers the code, not the Jolt name or logo.
 
 Jolt is not affiliated with or endorsed by Pavlok.
+
+<!--
+  Every link to the GitHub repository and the docs site is defined here, and
+  only here, so that renaming the repository means editing this block (and
+  docs/repo.config.mjs for the docs site).
+-->
+
+[ci]: https://github.com/petrleocompel/jolt-relay/actions/workflows/ci.yml
+[ci-badge]: https://github.com/petrleocompel/jolt-relay/actions/workflows/ci.yml/badge.svg
+[docs]: https://petrleocompel.github.io/jolt-relay/
+[docs-badge]: https://img.shields.io/badge/docs-petrleocompel.github.io%2Fjolt--relay-00E676
+[docs-privacy]: https://petrleocompel.github.io/jolt-relay/guides/privacy/
+[docs-fair-use]: https://petrleocompel.github.io/jolt-relay/guides/fair-use/
+[docs-forks]: https://petrleocompel.github.io/jolt-relay/self-hosting/forks/
+[docs-deploy]: https://petrleocompel.github.io/jolt-relay/operations/deploy/
+[docs-configuration]: https://petrleocompel.github.io/jolt-relay/operations/configuration/
+[raw-compose]: https://raw.githubusercontent.com/petrleocompel/jolt-relay/main/compose.yaml
+[raw-env-example]: https://raw.githubusercontent.com/petrleocompel/jolt-relay/main/.env.example

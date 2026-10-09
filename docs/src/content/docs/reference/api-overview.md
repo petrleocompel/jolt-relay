@@ -4,10 +4,10 @@ description: Endpoints, server authentication, error codes and per-message statu
 ---
 
 The API is defined by an OpenAPI 3 document,
-[`openapi/relay-v1.yaml`](https://github.com/petrleocompel/jolt-relay/blob/main/openapi/relay-v1.yaml).
-The [API endpoints](/jolt-relay/reference/api/) section of this site is
+[`openapi/relay-v1.yaml`](@REPO_URL@/blob/main/openapi/relay-v1.yaml).
+The [API endpoints](@BASE@/reference/api/) section of this site is
 generated from it, with one page per operation. The wire format follows
-[protocol v1](/jolt-relay/reference/protocol/).
+[protocol v1](@BASE@/reference/protocol/).
 
 Every relay also serves the spec it was built with at `/openapi.yaml`, for
 example `https://relay.example/openapi.yaml`. It is bundled at build time, so
@@ -102,7 +102,7 @@ Branch on `error`. The `message` is for logs and may change between releases.
 | `too_many_messages`    | `413`  | More than 100 messages in one `POST /v1/send`.                                             |
 | `payload_too_large`    | `413`  | The request body is over the size limit (1 MiB for `/v1/send`, 64 KiB elsewhere).          |
 | `invalid_request`      | `422`  | The body does not match the schema. The message names the first offending field.          |
-| `rate_limited`         | `429`  | Too many calls from one address to `GET /v1/challenge`, `POST /v1/devices` or `POST /v1/devices/unregister`. `Retry-After` says how many seconds to wait. See [Fair use](/jolt-relay/guides/fair-use/#per-address-limits). |
+| `rate_limited`         | `429`  | Too many calls from one address to `GET /v1/challenge`, `POST /v1/devices` or `POST /v1/devices/unregister`. `Retry-After` says how many seconds to wait. See [Fair use](@BASE@/guides/fair-use/#per-address-limits). |
 | `provider_unavailable` | `503`  | `POST /v1/devices` for a provider this relay has no credentials for.                       |
 
 An unexpected failure on the relay's side is `500 internal_error`.
@@ -125,7 +125,7 @@ one result per message in the same order as the request:
 | -------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | `ok`           | Apple or Google accepted the message. It does not mean the phone received it.                             | Nothing more.                            |
 | `unregistered` | The provider token is gone, the registration is revoked or unknown, **or it belongs to another server**. These cases are deliberately indistinguishable. | Disables the device; the app registers again (C6). |
-| `rate_limited` | A burst bucket or a daily limit was used up. See [Fair use](/jolt-relay/guides/fair-use/).                | Treats it as `transient`.                |
+| `rate_limited` | A burst bucket or a daily limit was used up. See [Fair use](@BASE@/guides/fair-use/).                | Treats it as `transient`.                |
 | `transient`    | A network error, a provider `429` or `5xx`, or the provider is temporarily not configured.                | May retry later.                         |
 | `rejected`     | The message or envelope is malformed or too large, or the provider refused it for another reason.         | Records the failure; does not retry.     |
 
@@ -155,5 +155,5 @@ app to use the relay, so a device registration never meets `unknown_server`
 - Timestamps are ISO 8601 strings.
 - `serverId` is `srv_` followed by 26 lowercase base32 characters;
   `relayToken` is `rt_` followed by 43 base64url characters. See
-  [Protocol](/jolt-relay/reference/protocol/#identifiers).
+  [Protocol](@BASE@/reference/protocol/#identifiers).
 - Responses carry `Cache-Control: no-store`.

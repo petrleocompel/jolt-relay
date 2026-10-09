@@ -31,11 +31,11 @@ differ.
 
 1. **Apple.** Have an Apple Developer Program membership and an App ID for
    your bundle ID, with the Push Notifications and App Attest capabilities.
-   Create an APNs key for your team. See [APNs](/jolt-relay/operations/apns/).
+   Create an APNs key for your team. See [APNs](@BASE@/operations/apns/).
 2. **Firebase**, if you ship Android. Create a Firebase project, add your
    Android package, and create a service account key with FCM access. For
    attestation, link the project to Play Integrity in the Play Console. See
-   [FCM](/jolt-relay/operations/fcm/).
+   [FCM](@BASE@/operations/fcm/).
 3. **Configure the relay** with your values:
 
    ```dotenv
@@ -48,8 +48,8 @@ differ.
    FCM_SERVICE_ACCOUNT=<JSON or base64>
    ```
 
-   The full list is in the [configuration reference](/jolt-relay/operations/configuration/).
-4. **Deploy** it; see [Deploy](/jolt-relay/operations/deploy/). Check
+   The full list is in the [configuration reference](@BASE@/operations/configuration/).
+4. **Deploy** it; see [Deploy](@BASE@/operations/deploy/). Check
    `https://relay.example/healthz` and create an admin.
 5. **Change the relay allow-list in your apps.** The apps only register with
    relays on a list built into the app, so that a self-hosted server cannot
@@ -66,7 +66,7 @@ differ.
 ## What to check
 
 - Send a test push from a jolt-server through your relay to a device running
-  your build. The [admin overview](/jolt-relay/operations/admin/) shows the
+  your build. The [admin overview](@BASE@/operations/admin/) shows the
   message and its outcome.
 - `403 app_not_allowed` on registration: the app's bundle ID or package is
   not in `ALLOWED_APP_IDS`.
@@ -78,13 +78,13 @@ differ.
   relay's log: the app was built with a different Firebase project from the
   service account's.
 
-Your relay applies the same [fair-use limits](/jolt-relay/guides/fair-use/)
+Your relay applies the same [fair-use limits](@BASE@/guides/fair-use/)
 by default; change them in the admin UI if your servers need more.
 
 ## The license
 
 Jolt Relay is licensed under the
-[AGPL-3.0-only](https://github.com/petrleocompel/jolt-relay/blob/main/LICENSE).
+[AGPL-3.0-only](@REPO_URL@/blob/main/LICENSE).
 If you run a **modified** relay as a network service, the AGPL requires you
 to offer the people who interact with it over the network, which includes the
 servers and apps that talk to it, the corresponding source of your modified

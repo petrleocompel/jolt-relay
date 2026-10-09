@@ -26,7 +26,7 @@ to deliver a push and to keep the service fair. This page lists all of it.
   `sandbox`) and the `appId` (bundle ID or Android package);
 - the attestation outcome: `verified`, `failed`, `missing`, `unverified` or
   `skipped`, with a short reason when it is not `verified`. See
-  [Attestation](/jolt-relay/operations/attestation/);
+  [Attestation](@BASE@/operations/attestation/);
 - which servers it registered with, as one registration per server.
 
 **About a message:**
@@ -39,7 +39,7 @@ to deliver a push and to keep the service fair. This page lists all of it.
 
 The relay also sees the network address of whoever connects to it, as every
 web service does. For the endpoints apps call without credentials, it keys
-its [per-address limits](/jolt-relay/guides/fair-use/#per-address-limits) on
+its [per-address limits](@BASE@/guides/fair-use/#per-address-limits) on
 that address (on the /64 for IPv6). Those counters live only in the relay
 process's memory, are dropped within minutes of the address going quiet, and
 are lost on every restart; the address is never written to the database or
@@ -96,10 +96,10 @@ Specifically:
 - **Dead devices go away.** A device whose provider reported the token gone,
   or that has no live registration and has not registered again for 7 days,
   is deleted. Revoked registrations are deleted 7 days after revocation. See
-  [Cron jobs](/jolt-relay/operations/cron/).
+  [Cron jobs](@BASE@/operations/cron/).
 
 The retention periods above are the defaults. A relay operator can change
-them; see [Configuration](/jolt-relay/operations/configuration/#retention).
+them; see [Configuration](@BASE@/operations/configuration/#retention).
 
 ## A leaked `relayToken`
 
@@ -124,7 +124,7 @@ URL, so it never lands in an access log on the way.
 
 ## What the operator of a relay can do
 
-The relay operator, through the [admin UI](/jolt-relay/operations/admin/), can
+The relay operator, through the [admin UI](@BASE@/operations/admin/), can
 see the counts per server and per outcome, device aggregates by platform,
 environment and attestation outcome, and recent attestation failures by token
 suffix. The operator can block a server and change its limits. The operator

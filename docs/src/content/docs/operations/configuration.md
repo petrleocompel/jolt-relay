@@ -10,7 +10,7 @@ validation, such as a `BETTER_AUTH_SECRET` shorter than 32 characters, an
 `ATTESTATION_MODE` other than `off`, `log` or `enforce`, or a limit that is
 not a positive whole number, stops the relay instead of being guessed at.
 
-Start from [`.env.example`](https://github.com/petrleocompel/jolt-relay/blob/main/.env.example).
+Start from [`.env.example`](@REPO_URL@/blob/main/.env.example).
 Never commit `.env`, an APNs `.p8` key or a Google service account key.
 
 For the optional variables, an empty value (`VAR=`) means the same as not
@@ -140,7 +140,7 @@ DATABASE_URL=postgres://relay:relay@127.0.0.1:5432/relay
 
 The containers build their own from the `POSTGRES_*` values. Remove it from a
 `.env` you use with the files in `deploy/`; see
-[Deploy](/jolt-relay/operations/deploy/#build-from-source).
+[Deploy](@BASE@/operations/deploy/#build-from-source).
 
 ### `POSTGRES_HOST_PORT`
 
@@ -192,7 +192,7 @@ cannot deliver to.
 
 `APNS_KEY_P8` holds the whole key. Write the line breaks as literal `\n` if
 you need it on one line, for example in a CI variable. See
-[APNs](/jolt-relay/operations/apns/).
+[APNs](@BASE@/operations/apns/).
 
 ```dotenv
 APNS_KEY_ID=ABC123DEFG
@@ -205,7 +205,7 @@ APNS_KEY_P8=-----BEGIN PRIVATE KEY-----\nMIG...\n-----END PRIVATE KEY-----
 A Firebase service account key for the FCM HTTP v1 API, as the JSON itself or
 its base64. Optional. Without it, Android registrations get
 `503 provider_unavailable`, in every environment. See
-[FCM](/jolt-relay/operations/fcm/).
+[FCM](@BASE@/operations/fcm/).
 
 ### `FCM_PROJECT_ID`
 
@@ -215,7 +215,7 @@ different Google Cloud project from the Firebase project.
 
 ## Attestation
 
-See [Attestation](/jolt-relay/operations/attestation/) for what these change.
+See [Attestation](@BASE@/operations/attestation/) for what these change.
 
 ### `ATTESTATION_MODE`
 
@@ -245,7 +245,7 @@ with any other certificate fails. Empty accepts any build Play recognizes.
 
 ## Limits
 
-See [Fair use](/jolt-relay/guides/fair-use/).
+See [Fair use](@BASE@/guides/fair-use/).
 
 ### `LIMIT_PER_REGISTRATION_PER_DAY`, `LIMIT_PER_SERVER_PER_DAY`
 
@@ -309,7 +309,7 @@ reachable through the proxy, or a direct caller could forge the header.
 
 ## Retention
 
-Read by the hourly [cron jobs](/jolt-relay/operations/cron/). All must be
+Read by the hourly [cron jobs](@BASE@/operations/cron/). All must be
 positive whole numbers of days.
 
 ### `DEAD_REGISTRATION_RETENTION_DAYS`
@@ -350,11 +350,11 @@ docker compose exec -e ADMIN_EMAIL=you@example.com -e ADMIN_PASSWORD='at-least-1
 
 ### `RELAY_VERSION`
 
-The tag of `ghcr.io/petrleocompel/jolt-relay` that the root `compose.yaml`
+The tag of `@IMAGE@` that the root `compose.yaml`
 runs. Default `latest`. Set it to pin a release.
 
 ### `RELAY_IMAGE`
 
 Only for the build-from-source files in `deploy/`. The full image reference
 to run instead of building one, for example
-`ghcr.io/petrleocompel/jolt-relay:latest`.
+`@IMAGE@:latest`.

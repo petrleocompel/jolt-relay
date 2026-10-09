@@ -96,7 +96,7 @@ form, so a key attested once is found however the app spells it later.
 
 The relay needs the Apple team ID to check the App ID: `APP_ATTEST_TEAM_ID`,
 or `APNS_TEAM_ID` when that is unset. Without either, App Attest outcomes are
-`unverified`. See [APNs](/jolt-relay/operations/apns/#app-attest).
+`unverified`. See [APNs](@BASE@/operations/apns/#app-attest).
 
 ## Play Integrity
 
@@ -120,7 +120,7 @@ or `APNS_TEAM_ID` when that is unset. Without either, App Attest outcomes are
 The relay needs a service account with access to the Play Integrity API:
 `PLAY_INTEGRITY_SERVICE_ACCOUNT`, or `FCM_SERVICE_ACCOUNT` when that is unset.
 Without one, or when Google cannot be reached, the outcome is `unverified`.
-See [FCM](/jolt-relay/operations/fcm/#play-integrity).
+See [FCM](@BASE@/operations/fcm/#play-integrity).
 
 ## Moving to `enforce`
 
@@ -129,7 +129,7 @@ See [FCM](/jolt-relay/operations/fcm/#play-integrity).
 2. Watch **Admin → Devices**. It shows how many devices are `verified`,
    `failed`, `missing` and `unverified` per platform, and the recent failures
    with their reason and the last characters of the token. See
-   [Admin UI](/jolt-relay/operations/admin/#devices).
+   [Admin UI](@BASE@/operations/admin/#devices).
 3. Look into every failure reason that keeps coming up. A wrong team ID, a
    missing App Attest capability, or an unconverted certificate digest makes
    every registration fail, and in `enforce` that would stop all of them.

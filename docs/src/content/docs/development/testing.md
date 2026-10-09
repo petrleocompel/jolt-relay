@@ -63,7 +63,7 @@ spec wins: update the copy from it.
 ## Smoke test
 
 `pnpm smoke` walks the real API against a running relay; see
-[Local setup](/jolt-relay/development/local-setup/#walk-the-api). It needs a
+[Local setup](@BASE@/development/local-setup/#walk-the-api). It needs a
 database and a running relay, so it is not part of `pnpm test`.
 
 ## Docs

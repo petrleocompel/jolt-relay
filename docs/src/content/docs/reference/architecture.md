@@ -107,7 +107,7 @@ device registering for an absent provider gets `503 provider_unavailable`.
 
 `src/attestation/index.ts` turns a registration's attestation into one
 recorded outcome according to `ATTESTATION_MODE`; see
-[Attestation](/jolt-relay/operations/attestation/).
+[Attestation](@BASE@/operations/attestation/).
 
 - `app-attest.ts` verifies Apple App Attest attestation objects and
   assertions. It parses CBOR (`cbor.ts`) and the DER it needs (`der.ts`) with
@@ -137,7 +137,7 @@ The admin pages are server-rendered React routes in `src/routes/admin.*.tsx`.
 They call server functions in `src/server/admin.ts`, which check for an admin
 session, read the stats and settings services, and write every change to the
 audit log. They never call the public API. See
-[Admin UI](/jolt-relay/operations/admin/).
+[Admin UI](@BASE@/operations/admin/).
 
 ## Database
 
@@ -167,4 +167,4 @@ applies them before `app` starts.
 ## Cron jobs
 
 The `cron` service runs `pnpm cron` once an hour, which runs every job in
-`src/cron/` once. See [Cron jobs](/jolt-relay/operations/cron/).
+`src/cron/` once. See [Cron jobs](@BASE@/operations/cron/).

@@ -16,7 +16,7 @@ for FCM.
 FCM registration tokens belong to one Firebase project. The official relay
 sends through the official app's project. A relay you run yourself can only
 reach builds that use your own Firebase project; see
-[Running a relay for a fork](/jolt-relay/self-hosting/forks/).
+[Running a relay for a fork](@BASE@/self-hosting/forks/).
 :::
 
 ## Set up Firebase
@@ -111,6 +111,6 @@ using the Play Integrity API.
 
 The relay sends the integrity token to Google's `decodeIntegrityToken`
 endpoint and checks the verdict; see
-[Attestation](/jolt-relay/operations/attestation/#play-integrity). Without a
+[Attestation](@BASE@/operations/attestation/#play-integrity). Without a
 service account, or while Google is unreachable, the outcome is
 `unverified`, and the registration is never refused for it.

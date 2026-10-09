@@ -8,18 +8,19 @@ hero:
   tagline: Lets a self-hosted Jolt server push to the official Jolt apps through APNs and FCM, without Apple or Google credentials of its own, and without the relay being able to read a single poke.
   actions:
     - text: How it works
-      link: /jolt-relay/guides/how-it-works/
+      link: '@BASE@/guides/how-it-works/'
       icon: right-arrow
     - text: What the relay sees
-      link: /jolt-relay/guides/privacy/
+      link: '@BASE@/guides/privacy/'
       variant: secondary
     - text: GitHub
-      link: https://github.com/petrleocompel/jolt-relay
+      link: '@REPO_URL@'
       icon: github
       variant: minimal
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { PLACEHOLDERS, REPO_URL } from '../../../repo.config.mjs';
 
 Apple and Google only deliver pushes to an app on behalf of whoever holds the
 credentials for that app: an APNs key from the Apple team that signed it, or a
@@ -68,28 +69,28 @@ being able to read it.
 ## Who this site is for
 
 - **People running a Jolt server** who want to know what the relay does with
-  their traffic: start with [How it works](/jolt-relay/guides/how-it-works/),
-  [What the relay sees](/jolt-relay/guides/privacy/) and
-  [Fair use](/jolt-relay/guides/fair-use/).
+  their traffic: start with [How it works](@BASE@/guides/how-it-works/),
+  [What the relay sees](@BASE@/guides/privacy/) and
+  [Fair use](@BASE@/guides/fair-use/).
 - **Operators of a relay**, including people who build their own fork of the
-  apps: see [Deploy](/jolt-relay/operations/deploy/) and
-  [Running a relay for a fork](/jolt-relay/self-hosting/forks/).
+  apps: see [Deploy](@BASE@/operations/deploy/) and
+  [Running a relay for a fork](@BASE@/self-hosting/forks/).
 - **Developers** of jolt-server, the apps or the relay itself: see the
-  [API overview](/jolt-relay/reference/api-overview/) and the
-  [protocol summary](/jolt-relay/reference/protocol/).
+  [API overview](@BASE@/reference/api-overview/) and the
+  [protocol summary](@BASE@/reference/protocol/).
 
 ## Links
 
 <CardGrid>
 	<LinkCard
 		title="Source code"
-		description="petrleocompel/jolt-relay on GitHub"
-		href="https://github.com/petrleocompel/jolt-relay"
+		description={`${PLACEHOLDERS['@REPO_SLUG@']} on GitHub`}
+		href={REPO_URL}
 	/>
 	<LinkCard
 		title="Protocol v1"
 		description="The contract between the relay, jolt-server and the apps"
-		href="https://github.com/petrleocompel/jolt-relay/blob/main/spec/protocol-v1.md"
+		href={`${REPO_URL}/blob/main/spec/protocol-v1.md`}
 	/>
 	<LinkCard
 		title="Jolt Server docs"
@@ -99,6 +100,6 @@ being able to read it.
 	<LinkCard
 		title="License"
 		description="AGPL-3.0-only"
-		href="https://github.com/petrleocompel/jolt-relay/blob/main/LICENSE"
+		href={`${REPO_URL}/blob/main/LICENSE`}
 	/>
 </CardGrid>

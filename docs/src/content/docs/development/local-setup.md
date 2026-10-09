@@ -24,8 +24,8 @@ provider: it accepts iOS registrations and logs each push it would have sent.
 1. **Clone and configure.**
 
    ```bash
-   git clone https://github.com/petrleocompel/jolt-relay
-   cd jolt-relay
+   git clone @REPO_URL@
+   cd @REPO_NAME@
    cp .env.example .env
    ```
 
@@ -94,7 +94,7 @@ jobs a week later.
 There is no console provider for FCM. Without `FCM_SERVICE_ACCOUNT`, Android
 registrations get `503 provider_unavailable`, also in development. To try FCM
 locally, set `FCM_SERVICE_ACCOUNT` to a service account of a test Firebase
-project; see [FCM](/jolt-relay/operations/fcm/).
+project; see [FCM](@BASE@/operations/fcm/).
 
 ## Useful commands
 
@@ -106,8 +106,8 @@ project; see [FCM](/jolt-relay/operations/fcm/).
 | `pnpm db:migrate`        | Apply migrations                                                |
 | `pnpm db:studio`         | Open Drizzle Studio on the database                             |
 | `pnpm db:seed-admin`     | Create or promote an admin                                      |
-| `pnpm cron`              | Run every [cron job](/jolt-relay/operations/cron/) once         |
+| `pnpm cron`              | Run every [cron job](@BASE@/operations/cron/) once         |
 | `pnpm smoke`             | Walk the API against a running relay                            |
 
-See [Testing](/jolt-relay/development/testing/) for the checks to run before
+See [Testing](@BASE@/development/testing/) for the checks to run before
 a pull request.

@@ -9,7 +9,7 @@ A push relay for Jolt. It holds the Apple and Google push credentials for the
 official Jolt apps and delivers pushes on behalf of self-hosted
 [Jolt servers](https://petrleocompel.github.io/jolt-server/), which have no
 credentials of their own for those apps. See
-[How it works](/jolt-relay/guides/how-it-works/).
+[How it works](@BASE@/guides/how-it-works/).
 
 ## Do I need it?
 
@@ -25,14 +25,14 @@ generated and gave only to that server. The relay never receives the key. It
 sees which server sent a message, to which registration, whether it is a poke
 or a test, its size and when, and nothing of the content: not the stimulus,
 not the intensity, not who sent it to whom. See
-[What the relay sees](/jolt-relay/guides/privacy/).
+[What the relay sees](@BASE@/guides/privacy/).
 
 ## What does the relay store?
 
 Servers' public keys, device push tokens with their registrations, and hourly
 message counts per server and outcome. Only a hash of each `relayToken`. No
 per-message log and no envelopes. The full list, with retention periods, is
-in [What the relay sees](/jolt-relay/guides/privacy/#what-is-stored-and-for-how-long).
+in [What the relay sees](@BASE@/guides/privacy/#what-is-stored-and-for-how-long).
 
 ## What happens if the relay is down?
 
@@ -47,7 +47,7 @@ flight.
 No. A `relayToken` only works for the server it was issued for. Another
 server that sends with it gets `unregistered`, the same answer as for a
 token that does not exist, so it cannot even tell the token is real. See
-[A leaked relayToken](/jolt-relay/guides/privacy/#a-leaked-relaytoken).
+[A leaked relayToken](@BASE@/guides/privacy/#a-leaked-relaytoken).
 
 ## Why does my server get `unregistered`?
 
@@ -67,7 +67,7 @@ next time it starts with push enabled.
 
 It hit a daily limit (500 messages per device per day, 20 000 per server per
 day by default) or a burst limit. jolt-server treats it as a temporary
-failure. See [Fair use](/jolt-relay/guides/fair-use/).
+failure. See [Fair use](@BASE@/guides/fair-use/).
 
 ## My server gets `404 unknown_server`. What now?
 
@@ -81,7 +81,7 @@ server, and every device has to register with it again.
 No. The official relay only accepts the official app IDs, and its Apple key
 and Firebase project only reach the official builds. A fork with its own
 bundle ID needs its own relay. See
-[Running a relay for a fork](/jolt-relay/self-hosting/forks/).
+[Running a relay for a fork](@BASE@/self-hosting/forks/).
 
 ## Can I point the official apps at my own relay?
 
@@ -97,12 +97,12 @@ account or handle.
 
 ## Where is the API documented?
 
-In the [API overview](/jolt-relay/reference/api-overview/), the generated
-[endpoint reference](/jolt-relay/reference/api/) and the
-[protocol](/jolt-relay/reference/protocol/). Every relay also serves its spec
+In the [API overview](@BASE@/reference/api-overview/), the generated
+[endpoint reference](@BASE@/reference/api/) and the
+[protocol](@BASE@/reference/protocol/). Every relay also serves its spec
 at `/openapi.yaml`.
 
 ## What is the license?
 
 Jolt Relay is open source under the AGPL-3.0-only license. The source is at
-[github.com/petrleocompel/jolt-relay](https://github.com/petrleocompel/jolt-relay).
+[github.com/@REPO_SLUG@](@REPO_URL@).

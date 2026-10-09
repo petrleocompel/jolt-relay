@@ -22,7 +22,7 @@ another admin. Sign in at `/login`.
 
 If sign-in keeps bouncing back to the login page with a correct password, the
 origin in your browser is not the one the relay expects. Set `PUBLIC_URL` or
-`TRUSTED_ORIGINS`; see [Configuration](/jolt-relay/operations/configuration/#admin-authentication).
+`TRUSTED_ORIGINS`; see [Configuration](@BASE@/operations/configuration/#admin-authentication).
 
 ## Overview
 
@@ -56,7 +56,7 @@ actions on it, and lets you:
   `403 server_blocked` on every request, and devices cannot register for it.
   The reason is for operators; the server is not told.
 - **Override its daily limits.** Leave a field empty to follow the global
-  value. See [Fair use](/jolt-relay/guides/fair-use/).
+  value. See [Fair use](@BASE@/guides/fair-use/).
 - **Keep a note**, visible only to operators.
 
 ## Devices
@@ -67,7 +67,7 @@ many the provider retired. Below that are the 50 most recent attestation
 failures, with the platform, `appId`, environment, the reason and the last
 characters of the token, so you can see
 whether one cause dominates before switching
-[attestation](/jolt-relay/operations/attestation/#moving-to-enforce) to
+[attestation](@BASE@/operations/attestation/#moving-to-enforce) to
 `enforce`.
 
 ## Settings
@@ -82,7 +82,7 @@ whether one cause dominates before switching
 A setting pinned by an environment variable (`LIMIT_PER_REGISTRATION_PER_DAY`,
 `LIMIT_PER_SERVER_PER_DAY`, `SERVER_REGISTRATION_OPEN`) is shown as locked
 and cannot be changed here. See
-[Configuration](/jolt-relay/operations/configuration/#settings-an-environment-variable-locks).
+[Configuration](@BASE@/operations/configuration/#settings-an-environment-variable-locks).
 
 ## Audit log
 

@@ -18,3 +18,16 @@ only record of sending.
 - GitHub is the public repository; pull requests go there.
 - If you are petrleocompel's agent: `origin` in this clone is his private GitLab, whose pipeline runs the checks and deploys the test instance, and `github` is the public repository. Push every `main` commit to both (`git push origin main && git push github main`), and push to `github` only `main` and release tags.
 - Everyone else: GitHub Actions cover checks, the Docker image, releases and the docs site.
+
+## Renaming the repository
+
+The GitHub repository's name is not settled. Links to it and to the docs site
+are kept in few places so that a rename stays mechanical:
+
+- `docs/repo.config.mjs` for the whole docs site; pages write placeholders
+  such as `@REPO_URL@` and `@BASE@` instead of the name.
+- The link definitions at the end of `README.md`.
+- The rest, one line each: `package.json` (`homepage`, `repository`, `bugs`),
+  `compose.yaml` (the image name), `.env.example` (two comments), `SECURITY.md`
+  and `.github/ISSUE_TEMPLATE/config.yml`. GitHub Actions use
+  `github.repository` and need no change.

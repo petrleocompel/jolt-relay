@@ -11,7 +11,7 @@ JWT that the relay renews itself.
 An APNs key only works for apps signed by the same Apple team. The official
 relay holds the key for the official Jolt builds. A relay you run yourself can
 only push to builds signed by your own team, with your own bundle ID; see
-[Running a relay for a fork](/jolt-relay/self-hosting/forks/).
+[Running a relay for a fork](@BASE@/self-hosting/forks/).
 :::
 
 ## Without credentials
@@ -104,7 +104,7 @@ your app on a real device, using Apple's App Attest. On the Apple side:
    `<team id>.<bundle id>`.
 
 Without a team ID, App Attest outcomes are recorded as `unverified`.
-[Attestation](/jolt-relay/operations/attestation/) explains the modes and
+[Attestation](@BASE@/operations/attestation/) explains the modes and
 what is checked.
 
 ## Check delivery
@@ -112,7 +112,7 @@ what is checked.
 From a jolt-server that sends through this relay, send yourself a test push
 with jolt-server's push test. On the relay:
 
-- the [admin overview](/jolt-relay/operations/admin/) shows the message under
+- the [admin overview](@BASE@/operations/admin/) shows the message under
   APNs with its outcome;
 - `rejected` with `TopicDisallowed` or `BadTopic` in the relay's log means the
   bundle ID is not one of the key's team;

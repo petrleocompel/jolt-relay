@@ -5,14 +5,14 @@ description: A summary of Jolt Relay protocol v1, the contract between the relay
 
 Protocol v1 is the shared contract between the relay, jolt-server and the
 iOS and Android apps. The normative text is
-[`spec/protocol-v1.md`](https://github.com/petrleocompel/jolt-relay/blob/main/spec/protocol-v1.md),
+[`spec/protocol-v1.md`](@REPO_URL@/blob/main/spec/protocol-v1.md),
 and the JSON test vectors in
-[`spec/vectors/`](https://github.com/petrleocompel/jolt-relay/tree/main/spec/vectors)
+[`spec/vectors/`](@REPO_URL@/tree/main/spec/vectors)
 are normative too: every implementation tests itself against them. This page
 summarizes the spec; where the two disagree, the spec wins.
 
-The HTTP shapes are in [`openapi/relay-v1.yaml`](https://github.com/petrleocompel/jolt-relay/blob/main/openapi/relay-v1.yaml),
-which must agree with the spec. See the [API overview](/jolt-relay/reference/api-overview/).
+The HTTP shapes are in [`openapi/relay-v1.yaml`](@REPO_URL@/blob/main/openapi/relay-v1.yaml),
+which must agree with the spec. See the [API overview](@BASE@/reference/api-overview/).
 
 ## Goals
 
@@ -45,7 +45,7 @@ request to the relay carries a JWT signed with it: header
 `{"alg":"EdDSA","typ":"JWT","kid":"<serverId>"}`, claims `iss` (the
 `serverId`), `aud` (`jolt-relay`), `iat` and `exp`, with `exp - iat` at most
 300 seconds. The relay allows 60 seconds of clock skew. Details are in the
-[API overview](/jolt-relay/reference/api-overview/#server-authentication).
+[API overview](@BASE@/reference/api-overview/#server-authentication).
 
 `POST /v1/servers` registers the key, signed by that same key as proof of
 possession. `publicKey` is required; `name` (up to 80 characters) and
@@ -75,7 +75,7 @@ always sent. Registering again is idempotent and updates those fields.
 For both attestation types, the client data is the UTF-8 string
 `jolt-relay-v1|<challenge>|<token>|<serverId>`, which binds the attestation to
 this challenge, this provider token and this server. See
-[Attestation](/jolt-relay/operations/attestation/).
+[Attestation](@BASE@/operations/attestation/).
 
 `POST /v1/devices/unregister` with `{"relayToken":"rt_…"}` revokes a
 registration. Possession of the token is the authorization, and the answer is
@@ -103,7 +103,7 @@ so it stays out of access logs; the first draft's
 
 `kind` is `poke` or `test`. `ttlSeconds` defaults to 3600 and may be at most
 86 400. The response has one status per message, in order; see
-[Per-message statuses](/jolt-relay/reference/api-overview/#per-message-statuses).
+[Per-message statuses](@BASE@/reference/api-overview/#per-message-statuses).
 
 ## The envelope
 
