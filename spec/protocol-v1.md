@@ -454,6 +454,6 @@ once; only the relay token waits.
 
 **C25. A relay off the allow-list changes nothing.** When `/push/config` names
 a relay host that is not on the app's built-in allow-list (section 8), the app
-treats it like C18: an error, shown in the app, and the current registration
+treats it like C18: an error, reported, and the current registration
 stays as it is. It neither registers with that relay nor retires a
 registration that works.
