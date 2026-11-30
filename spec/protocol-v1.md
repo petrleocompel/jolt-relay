@@ -435,3 +435,25 @@ as a GitHub release APK. Android registrations therefore carry no
 `ATTESTATION_MODE`. Rate limits (C21 and section 5) are the abuse control for
 Android. This supersedes the Play Integrity parts of section 4 and C11. App
 Attest on iOS is unchanged.
+
+**C23. Fresh pushes only.** An app refuses a relayed `poke` or `test` whose
+sealed `sentAt` is missing, more than 300 seconds old, or more than 60 seconds
+ahead of the phone's clock. The relay can store and forward a push again; only
+this check stops it from replaying yesterday's poke. It applies to the opened
+payload, never to anything the relay adds outside the envelope.
+
+**C24. A relay token lives until the relay revokes it.** An app that stops
+using a relay registration (the server switched transport, the user signed out
+or changed server, the token was replaced) keeps the relay token as pending
+until `POST /v1/devices/unregister` answers 2xx. It retries after the C21 wait,
+or after a minute when the relay was unreachable, and again at launch and with
+every registration. While any token is pending, the app treats incoming pushes
+as relayed: a plaintext poke is refused, since the relay could still push with
+that token. Signing out still deletes the server's row and the payload key at
+once; only the relay token waits.
+
+**C25. A relay off the allow-list changes nothing.** When `/push/config` names
+a relay host that is not on the app's built-in allow-list (section 8), the app
+treats it like C18: an error, shown in the app, and the current registration
+stays as it is. It neither registers with that relay nor retires a
+registration that works.
